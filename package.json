@@ -1,6 +1,6 @@
 {
   "name": "@februarysea/workout-motion",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Original continuous SVG exercise animations. Framework independent, with no runtime dependencies.",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",

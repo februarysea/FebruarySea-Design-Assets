@@ -13,17 +13,8 @@ for (const name of ['dist', 'assets', 'LICENSE', 'NOTICE', 'COMMERCIAL-LICENSE.m
   await cp(new URL(name, root), new URL(name, output), { recursive: true });
 }
 await writeFile(new URL('.nojekyll', output), '');
-// A release's downloads always follow its package version and built motion catalog.
-const { version } = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
 const catalog = JSON.parse(await readFile(new URL('assets/manifest.json', root), 'utf8'));
-const releaseUrl = `https://github.com/februarysea/workout-motion/releases/download/v${version}`;
-await writeFile(new URL('downloads.json', output), JSON.stringify({
-  version,
-  library: `${releaseUrl}/workout-motion-${version}.zip`,
-  svgs: `${releaseUrl}/workout-motion-svg-${version}.zip`,
-  animations: Object.fromEntries(catalog.map(({ id }) => [id, `${releaseUrl}/${id}.gif`])),
-}, null, 2) + '\n');
-// The source templates remain readable; generated copy follows the accepted catalog.
+// The source templates remain readable; generated copy follows the public catalog.
 for (const name of ['index.html', 'i18n.js']) {
   const path = new URL(name, output);
   const text = await readFile(path, 'utf8');

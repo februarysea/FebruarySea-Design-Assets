@@ -153,8 +153,6 @@
   .button-secondary:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
   .export-note { margin-top: 10px; color: var(--faint); font-size: 9px; }
   .pose-download select { min-height: 43px; padding: 0 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); font-size: 11px; }
-  .animation-export { display: flex; flex-wrap: wrap; align-items: center; column-gap: 13px; margin-top: 12px; }
-  .animation-note { color: var(--faint); font-size: 9px; }
   .developer-link { display: inline-flex; margin-top: 13px; font-size: 10px; color: var(--muted); }
   .developer-link:hover { color: var(--accent); }
   .reduced-motion-note { color: var(--accent); font-size: 10px; padding-top: 12px; }

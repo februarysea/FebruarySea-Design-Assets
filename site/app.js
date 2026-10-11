@@ -10,10 +10,12 @@ const REQUIRED_NOTICE = `Required Notice: Copyright (c) 2026 februarysea and wor
 let language = initialLanguage();
 const t = (key, values) => translate(language, key, values);
 const motionName = (motion) => language === "en" ? motion.label : motion.chinese;
-const dumbbellIds = new Set(["single-arm-dumbbell-row", "incline-dumbbell-press", "dumbbell-shoulder-press", "hammer-curl", "lateral-raise"]);
-const cableIds = new Set(["seated-cable-row", "lat-pulldown", "triceps-pushdown"]);
-const bodyweightIds = new Set(["pull-up", "dip", "reverse-lunge", "glute-bridge", "box-jump", "depth-box-jump", "lateral-box-jump"]);
-const categoryFor = (id) => dumbbellIds.has(id) ? "dumbbell" : cableIds.has(id) ? "cable" : bodyweightIds.has(id) ? "bodyweight" : "barbell";
+const dumbbellIds = new Set(["single-arm-dumbbell-row", "incline-dumbbell-press", "dumbbell-shoulder-press", "hammer-curl", "lateral-raise", "dumbbell-bench-press", "dumbbell-fly", "dumbbell-pullover", "dumbbell-floor-press", "overhead-dumbbell-triceps-extension", "lying-dumbbell-triceps-extension", "dumbbell-curl", "concentration-curl", "incline-dumbbell-curl", "bent-over-dumbbell-reverse-fly", "dumbbell-shrug", "goblet-squat", "dumbbell-romanian-deadlift", "single-leg-romanian-deadlift", "seated-calf-raise"]);
+const cableIds = new Set(["standing-cable-chest-fly", "low-to-high-cable-fly", "single-arm-cable-row", "kneeling-single-arm-lat-pulldown", "cable-lateral-raise", "cable-reverse-fly", "cable-biceps-curl", "overhead-cable-triceps-extension", "standing-cable-chest-press", "cable-pull-through", "pallof-press", "cable-woodchop", "seated-cable-row", "lat-pulldown", "triceps-pushdown", "cable-face-pull", "straight-arm-pulldown"]);
+const bodyweightIds = new Set(["pull-up", "dip", "reverse-lunge", "glute-bridge", "box-jump", "depth-box-jump", "lateral-box-jump", "bulgarian-split-squat", "forward-lunge", "step-up", "standing-calf-raise", "incline-push-up", "knee-push-up", "pike-push-up", "inverted-row", "bodyweight-squat", "bird-dog", "donkey-kick"]);
+const machineIds = new Set(["leg-press", "seated-leg-extension", "hip-abduction-machine", "hip-adduction-machine", "pec-deck", "shoulder-press-machine", "chest-supported-row-machine", "reverse-pec-deck", "assisted-pull-up", "smith-machine-squat", "smith-machine-bench-press", "smith-machine-incline-press", "prone-leg-curl", "standing-leg-curl-machine", "machine-calf-raise", "triceps-extension-machine", "assisted-dip", "back-extension"]);
+const coreIds = new Set(["forearm-plank", "dead-bug", "hollow-body-hold"]);
+const categoryFor = (id) => coreIds.has(id) ? "core" : machineIds.has(id) ? "machine" : dumbbellIds.has(id) ? "dumbbell" : cableIds.has(id) ? "cable" : bodyweightIds.has(id) ? "bodyweight" : "barbell";
 const themeColors = {
   light: { paper: "#f5f5f5", ink: "#262626", detail: "#525252", muted: "#737373" },
   dark: { paper: "#111111", ink: "#f5f5f5", detail: "#d4d4d4", muted: "#929292" },
@@ -37,8 +39,6 @@ let activeKeyframe = null;
 let copyLabel = 'SVG';
 let loadFailed = false;
 const downloadUrls = new Set();
-let animationDownloads = new Map();
-let animationLoadState = "loading";
 
 function applyLanguage(next, persist = true) {
   language = next === 'zh' ? 'zh' : 'en';
@@ -76,7 +76,6 @@ function applyLanguage(next, persist = true) {
     paintProgress();
   }
   if (loadFailed) renderLoadFailure();
-  updateAnimationDownload();
 }
 
 function renderLoadFailure() {
@@ -151,7 +150,7 @@ function syncPlayback(playing) {
   playButton.disabled = reducedMotion.matches;
   const indicator = $("#playback-indicator");
   indicator.dataset.playing = String(playing);
-  indicator.querySelector("span").textContent = t(playing ? "playing" : "paused");
+  indicator.querySelector("span").textContent = t(motions.find(motion => motion.id === selectedId)?.isometric ? "staticHold" : playing ? "playing" : "paused");
   if (timelineFrame !== null) cancelAnimationFrame(timelineFrame);
   timelineFrame = playing ? requestAnimationFrame(updateTimeline) : null;
   if (!playing) paintProgress();
@@ -182,7 +181,7 @@ function renderSelectedCopy() {
   $("#motion-subtitle").textContent = language === "en" ? englishMotionCopy[motion.id].subtitle : motion.subtitle;
   $("#motion-category").textContent = t(categoryFor(motion.id));
   $("#motion-number").textContent = `${String(motions.findIndex((item) => item.id === motion.id) + 1).padStart(2, "0")} / ${motions.length}`;
-  $("#motion-duration").textContent = `${(motion.durationMs / 1000).toFixed(1)} ${t("loop")}`;
+  $("#motion-duration").textContent = motion.isometric ? t("staticHold") : `${(motion.durationMs / 1000).toFixed(1)} ${t("loop")}`;
   $("#duration-time").textContent = `${(motion.durationMs / 1000).toFixed(2)} s`;
   preview.setAttribute("aria-label", t("previewLabel", { name: motionName(motion) }));
   $("#keyframes").replaceChildren();
@@ -205,7 +204,6 @@ function renderSelectedCopy() {
   const title = preview.querySelector("svg title");
   if (title) title.textContent = motionName(motion);
   preview.querySelector("svg")?.setAttribute("aria-label", motionName(motion));
-  updateAnimationDownload();
 }
 
 function selectMotion(id, { scrollPreview = false } = {}) {
@@ -428,53 +426,6 @@ async function downloadPose() {
   }
 }
 
-function updateAnimationDownload() {
-  const available = Boolean(selectedId && animationDownloads.has(selectedId));
-  $("#download-animation").disabled = !available;
-  $("#animation-note").textContent = t(available ? "animationNote" : animationLoadState === "loading" ? "animationLoading" : "animationUnavailable");
-}
-
-async function loadAnimationDownloads() {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
-  try {
-    const response = await fetch("./downloads.json", { signal: controller.signal });
-    if (!response.ok) throw new Error("Downloads unavailable");
-    const manifest = await response.json();
-    if (!manifest.animations || typeof manifest.animations !== "object" || Array.isArray(manifest.animations)) throw new Error("Invalid downloads manifest");
-    const entries = Object.entries(manifest.animations).flatMap(([id, value]) => {
-      if (typeof value !== "string") return [];
-      try {
-        const url = new URL(value, location.href);
-        return url.protocol === "https:" || (url.protocol === "http:" && url.origin === location.origin) ? [[id, url.href]] : [];
-      } catch { return []; }
-    });
-    animationDownloads = new Map(entries);
-    animationLoadState = "ready";
-  } catch {
-    animationLoadState = "unavailable";
-  }
-  finally {
-    clearTimeout(timer);
-    updateAnimationDownload();
-  }
-}
-
-function downloadAnimation() {
-  const url = animationDownloads.get(selectedId);
-  if (!url) return;
-  // Release assets are cross-origin. Follow their attachment headers without
-  // fetching the binary through CORS or holding the whole animation in memory.
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `workout-motion-${selectedId}-1x.gif`;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  document.body.append(link);
-  try { link.click(); }
-  finally { link.remove(); }
-}
-
 search.addEventListener("input", renderList);
 $("#reset-search").addEventListener("click", () => {
   search.value = "";
@@ -504,8 +455,6 @@ $("#motion-speed").addEventListener("change", (event) => player?.setSpeed(Number
 $("#previous-motion").addEventListener("click", () => navigateMotion(-1));
 $("#next-motion").addEventListener("click", () => navigateMotion(1));
 $("#download-pose").addEventListener("click", downloadPose);
-$("#download-animation").addEventListener("click", downloadAnimation);
-void loadAnimationDownloads();
 $("#copy-svg").addEventListener("click", () => {
   try { void copyText(exportSvg(), "SVG"); } catch { notify(t("exportError")); }
 });

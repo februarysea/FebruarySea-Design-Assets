@@ -9,6 +9,7 @@ export interface H2Exercise {
   readonly chinese: string;
   readonly subtitle: string;
   readonly durationMs: number;
+  readonly isometric?: true;
   readonly keyframes?: readonly Readonly<{ phase: number; label: string }>[];
 }
 
@@ -25,9 +26,10 @@ export interface H2PlayerOptions extends PlayerOptions {
 }
 
 const catalog = new Map<string, H2Exercise>(reviewStudies.map((study) => {
-  const { id, label, chinese, subtitle, durationMs, keyframes } = study;
+  const { id, label, chinese, subtitle, durationMs, keyframes, isometric } = study;
   const metadata: H2Exercise = Object.freeze({
     id, label, chinese, subtitle, durationMs,
+    ...(isometric ? { isometric } : {}),
     ...(keyframes ? { keyframes: Object.freeze(keyframes.map((keyframe) => Object.freeze({ ...keyframe }))) } : {}),
   });
   return [id, metadata];

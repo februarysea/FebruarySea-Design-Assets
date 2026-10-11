@@ -4,7 +4,7 @@ An SVG exercise animation library for training logs, fitness apps and websites.
 
 **[Live demo](https://jichunhou.me/workout-motion/)** · **English** · [简体中文](README.zh-CN.md)
 
-- **29 continuous animations** with a consistent visual style, with more to come.
+- **92 exercises** in a consistent visual style, covering free weights, machines, cables, bodyweight and core training, with more to come.
 - **No runtime dependencies**, with a framework-independent JavaScript API.
 - **Playback and static output**: pause, seek, adjust speed, or render any frame as SVG.
 
@@ -16,146 +16,7 @@ Full motion loops at 2× speed. Click a preview for interactive playback.
 
 ## Getting started
 
-[Download v0.1.0](https://github.com/februarysea/workout-motion/releases/download/v0.1.0/workout-motion-0.1.0.zip)
-and unzip it. The ready-to-use bundle includes all JavaScript modules and TypeScript
-declarations in `dist/`, 29 static SVGs and their catalog in `assets/`, and the
-license files. No compilation is needed.
-
-- **Static image:** use `assets/<id>.svg` in an image tag, document or design.
-- **Interactive animation:** use `dist/h2.js` with the examples below. Keep the
-  entire `dist/` directory together; `h2.js` imports other modules from it.
-- **Source build:** use the build instructions below if you want to edit the library.
-
-An exported SVG is a **static frame**, sampled at phase `0.2`. Continuous playback
-uses the JavaScript player; downloading an SVG does not create an animated image.
-
-### JavaScript
-
-Save this as `index.html` beside the extracted `dist/` directory and serve the
-folder with your development server. Open its HTTP URL, rather than opening the
-HTML as a local file, so the browser can load ES modules.
-
-<details>
-<summary>Complete HTML example</summary>
-
-```html
-<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Workout motion</title>
-<div id="motion" style="width:320px;max-width:100%;aspect-ratio:1;background:#151718"></div>
-<button id="toggle" type="button">Play</button>
-<label>Speed
-  <select id="speed">
-    <option value="0.5">0.5×</option>
-    <option value="1" selected>1×</option>
-    <option value="2">2×</option>
-  </select>
-</label>
-<script type="module">
-  import { createPlayer } from './dist/h2.js';
-
-  const button = document.querySelector('#toggle');
-  const player = createPlayer(document.querySelector('#motion'), 'bench-press', {
-    title: 'Bench press',
-    onStateChange(playing) {
-      button.textContent = playing ? 'Pause' : 'Play';
-    },
-  });
-  button.textContent = player.playing ? 'Pause' : 'Play';
-  button.onclick = () => player.playing ? player.pause() : player.play();
-  document.querySelector('#speed').onchange = (event) => {
-    player.setSpeed(Number(event.target.value));
-  };
-  // Before removing the motion container: player.destroy();
-</script>
-</html>
-```
-
-</details>
-
-The player respects reduced motion and pauses when the page is hidden or the
-container is offscreen. Keep a visible pause control and call `destroy()` before
-removing a player from an application.
-
-### React
-
-Copy the bundle's complete `dist/` directory to `src/workout-motion/` in your
-React app, then save the component below as `src/WorkoutMotion.jsx`. No React
-adapter package is required.
-
-<details>
-<summary>React component with playback control</summary>
-
-```jsx
-'use client';
-
-import { useEffect, useRef, useState } from 'react';
-import { createPlayer, getExercise } from './workout-motion/h2.js';
-
-export default function WorkoutMotion({ id = 'squat', speed = 1 }) {
-  const host = useRef(null);
-  const player = useRef(null);
-  const [playing, setPlaying] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-    const instance = createPlayer(host.current, id, {
-      title: getExercise(id).label,
-      onStateChange(value) {
-        if (mounted) setPlaying(value);
-      },
-    });
-    player.current = instance;
-    setPlaying(instance.playing);
-    return () => {
-      mounted = false;
-      instance.destroy();
-      player.current = null;
-    };
-  }, [id]);
-
-  useEffect(() => {
-    player.current?.setSpeed(speed);
-  }, [id, speed]);
-
-  return (
-    <figure>
-      <div ref={host} style={{ width: 320, maxWidth: '100%', aspectRatio: '1', background: '#151718' }} />
-      <button type="button" onClick={() => {
-        const instance = player.current;
-        if (instance) instance.playing ? instance.pause() : instance.play();
-      }}>
-        {playing ? 'Pause' : 'Play'}
-      </button>
-    </figure>
-  );
-}
-```
-
-Use it as `<WorkoutMotion id="bench-press" speed={1.5} />`. Changing `id` destroys
-the old player and creates the new one; changing `speed` keeps the current
-progress. Cleanup also runs on unmount, including React's development Strict Mode
-setup/cleanup cycle. See [React's Effect lifecycle](https://react.dev/reference/react/useEffect).
-
-</details>
-
-### npm
-
-The npm package is not published yet. After the first release, install it with
-`pnpm add @februarysea/workout-motion@0.1.0` and replace the relative imports above with:
-
-```js
-import { createPlayer, getExercise, renderSvg } from '@februarysea/workout-motion/h2';
-```
-
-The **`/h2` entry contains all 29 current motions**. The package root retains
-seven older drawings for compatibility.
-
-### Build from source
-
-Requires Node.js 20+ and pnpm 10.28.2:
+Build the SVG assets from source with Node.js 20+ and pnpm 10.28.2:
 
 ```sh
 git clone https://github.com/februarysea/workout-motion.git
@@ -164,14 +25,21 @@ pnpm install --frozen-lockfile
 pnpm build
 ```
 
-This builds the library into `dist/` and exports the 29 SVGs into `assets/`.
-`assets/manifest.json` lists their IDs, names, durations and filenames.
+The build generates:
+
+- `assets/<id>.svg` — one SVG for each of the 92 motions, ready to use as an image.
+- `assets/manifest.json` — motion IDs, names, durations and SVG filenames.
+- `dist/` — JavaScript modules and TypeScript declarations for rendering and playback.
+
+The exported SVGs are static frames at phase `0.2`. Continuous animation uses the
+JavaScript player. Forearm Plank and Hollow Body Hold are isometric poses and
+intentionally remain still.
 
 ## Render a specific frame
 
-Use `renderSvg` in Node.js to generate a static SVG at any point in a motion.
-Save this as `export-frame.mjs` beside `dist/` in the downloaded bundle or built
-source repository, then run `node export-frame.mjs`:
+After building, use `renderSvg` in Node.js to generate an SVG at any point in a
+motion. Save this example as `export-frame.mjs` in the repository root and run
+`node export-frame.mjs`:
 
 ```js
 import { writeFile } from 'node:fs/promises';
@@ -186,18 +54,30 @@ This creates `squat.svg`. `phase` selects a point in the motion from `0` to `1`;
 
 ## API
 
-The 29-motion library uses the **`/h2` entry**, built as `dist/h2.js`:
+The 92-exercise library uses the **`/h2` entry**, built as `dist/h2.js`. The package
+root retains seven legacy drawings; use `/h2` for the current catalog.
 
 | Export | Purpose |
 | --- | --- |
-| `exerciseIds` | Read-only list of the 29 motion IDs |
-| `getExercise(id)` | Frozen metadata: names, duration, subtitle and optional keyframes; `undefined` for an unknown ID |
+| `exerciseIds` | Read-only list of the 92 motion IDs |
+| `getExercise(id)` | Frozen metadata: names, duration, subtitle, optional keyframes and `isometric`; `undefined` for an unknown ID |
 | `createPlayer(element, id, options?)` | Mount an SVG animation and return its controls |
 | `renderSvg(id, options?)` | Return a static SVG string; works in Node and SSR without a DOM |
+
+For animation in an application, pass a mounted HTML element as `host`:
+
+```js
+import { createPlayer } from './dist/h2.js';
+
+const player = createPlayer(host, 'bench-press', { autoplay: false });
+```
 
 Players expose `play()`, `pause()`, `seek(phase)`, `setSpeed(speed)`, `destroy()`,
 and read-only `playing` / `progress`. Speed is a positive multiplier. Options
 include `autoplay`, `phase`, `speed`, `title` and `onStateChange`.
+Connect playback controls to these methods and keep a visible pause control.
+Playback respects reduced motion and pauses when the page is hidden or the
+player is offscreen. Call `destroy()` when removing the host.
 
 ## SVG appearance
 
@@ -226,7 +106,7 @@ preserve the SVG's aspect ratio. For external SVGs in `<img>`, set
 Pass any of these IDs to `createPlayer`, `renderSvg` or `getExercise`.
 
 <details>
-<summary>All 29 motion IDs</summary>
+<summary>All 92 motion IDs</summary>
 
 | ID | Motion |
 | --- | --- |
@@ -259,6 +139,69 @@ Pass any of these IDs to `createPlayer`, `renderSvg` or `getExercise`.
 | `box-jump` | Standing Box Jump |
 | `depth-box-jump` | Drop-to-Box Jump |
 | `lateral-box-jump` | Lateral Box Jump |
+| `dumbbell-bench-press` | Dumbbell Bench Press |
+| `dumbbell-fly` | Dumbbell Fly |
+| `dumbbell-pullover` | Dumbbell Pullover |
+| `close-grip-bench-press` | Close-grip Bench Press |
+| `dumbbell-floor-press` | Dumbbell Floor Press |
+| `overhead-dumbbell-triceps-extension` | Overhead Dumbbell Triceps Extension |
+| `lying-dumbbell-triceps-extension` | Lying Dumbbell Triceps Extension |
+| `dumbbell-curl` | Dumbbell Curl |
+| `concentration-curl` | Concentration Curl |
+| `incline-dumbbell-curl` | Incline Dumbbell Curl |
+| `bent-over-dumbbell-reverse-fly` | Bent-over Dumbbell Reverse Fly |
+| `cable-face-pull` | Cable Face Pull |
+| `straight-arm-pulldown` | Straight-arm Pulldown |
+| `barbell-upright-row` | Barbell Upright Row |
+| `dumbbell-shrug` | Dumbbell Shrug |
+| `goblet-squat` | Goblet Squat |
+| `bulgarian-split-squat` | Bulgarian Split Squat |
+| `forward-lunge` | Forward Lunge |
+| `dumbbell-romanian-deadlift` | Dumbbell Romanian Deadlift |
+| `single-leg-romanian-deadlift` | Single-leg Romanian Deadlift |
+| `step-up` | Step-up |
+| `standing-calf-raise` | Standing Calf Raise |
+| `seated-calf-raise` | Seated Calf Raise |
+| `leg-press` | 45° Leg Press |
+| `seated-leg-extension` | Seated Leg Extension |
+| `hip-abduction-machine` | Machine Hip Abduction |
+| `hip-adduction-machine` | Machine Hip Adduction |
+| `pec-deck` | Pec Deck Fly |
+| `shoulder-press-machine` | Machine Shoulder Press |
+| `chest-supported-row-machine` | Chest-supported Machine Row |
+| `reverse-pec-deck` | Reverse Pec Deck Fly |
+| `assisted-pull-up` | Assisted Pull-up |
+| `smith-machine-squat` | Smith Machine Squat |
+| `smith-machine-bench-press` | Smith Machine Bench Press |
+| `smith-machine-incline-press` | Smith Machine Incline Press |
+| `prone-leg-curl` | Prone Leg Curl |
+| `standing-leg-curl-machine` | Standing Leg Curl Machine |
+| `machine-calf-raise` | Standing Calf Raise Machine |
+| `triceps-extension-machine` | Triceps Extension Machine |
+| `assisted-dip` | Assisted Dip |
+| `back-extension` | 45-degree Back Extension |
+| `standing-cable-chest-fly` | Standing Cable Chest Fly |
+| `low-to-high-cable-fly` | Low-to-high Cable Fly |
+| `single-arm-cable-row` | Standing Single-arm Cable Row |
+| `kneeling-single-arm-lat-pulldown` | Kneeling Single-arm Lat Pulldown |
+| `cable-lateral-raise` | Cable Lateral Raise |
+| `cable-reverse-fly` | Cable Reverse Fly |
+| `cable-biceps-curl` | Cable Biceps Curl |
+| `overhead-cable-triceps-extension` | Overhead Cable Triceps Extension |
+| `standing-cable-chest-press` | Standing Cable Chest Press |
+| `cable-pull-through` | Cable Pull-through |
+| `pallof-press` | Pallof Press |
+| `cable-woodchop` | High-to-low Cable Woodchop |
+| `incline-push-up` | Incline Push-up |
+| `knee-push-up` | Knee Push-up |
+| `pike-push-up` | Pike Push-up |
+| `inverted-row` | Inverted Row |
+| `bodyweight-squat` | Bodyweight Squat |
+| `bird-dog` | Bird Dog |
+| `donkey-kick` | Donkey Kick |
+| `forearm-plank` | Forearm Plank |
+| `hollow-body-hold` | Hollow Body Hold |
+| `dead-bug` | Dead Bug |
 
 </details>
 

@@ -1,5 +1,6 @@
 import { add, blend, cross, mul, sub, unit, v } from "./rig.js";
 import type { StudyPose, Vec3 } from "./rig.js";
+import { torsoFrameAt, torsoSurfaceLocal } from "./torso-curve.js";
 
 export interface AnatomyLandmark {
   id: string;
@@ -7,6 +8,8 @@ export interface AnatomyLandmark {
   width: number;
   /** Average outward surface normal, for back-face suppression by the renderer. */
   normal: Vec3;
+  /** Curved drawings use a local normal for each segment, retaining stable IDs. */
+  normals?: Vec3[];
 }
 
 // The H2 chest has a broad, quiet silhouette. Keeping these cross-sections in
@@ -38,14 +41,16 @@ function section(t: number): { width: number; depth: number } {
 export function torsoLandmarks(pose: StudyPose): AnatomyLandmark[] {
   const joints = pose.joints;
   const hips = blend(joints.leftHip, joints.rightHip, .5);
-  const shoulders = blend(joints.leftShoulder, joints.rightShoulder, .5);
-  const axis = unit(sub(shoulders, hips));
-  const side = unit(sub(joints.rightShoulder, joints.leftShoulder));
-  const front = unit(cross(side, axis));
+  const shoulders = pose.torsoShoulders ?? blend(joints.leftShoulder, joints.rightShoulder, .5);
+  const end = pose.torsoCurve ? torsoFrameAt(pose, 1) : undefined;
+  const axis = end?.up ?? unit(sub(shoulders, hips));
+  const side = end?.side ?? unit(sub(joints.rightShoulder, joints.leftShoulder));
+  const front = end?.front ?? unit(cross(side, axis));
   const landmarks: AnatomyLandmark[] = [];
   type Local = readonly [t: number, x: number];
 
   const surface = ([t, x]: Local): { point: Vec3; normal: Vec3 } => {
+    if (pose.torsoCurve) return torsoSurfaceLocal(pose, t, x);
     const { width, depth } = section(t);
     const lateral = Math.max(-.94, Math.min(.94, x / width));
     const forward = Math.sqrt(1 - lateral * lateral);
@@ -57,7 +62,8 @@ export function torsoLandmarks(pose: StudyPose): AnatomyLandmark[] {
   const stroke = (id: string, coordinates: readonly Local[], width = 1.08) => {
     const samples = coordinates.map(surface);
     const normal = unit(samples.reduce((sum, sample) => add(sum, sample.normal), v(0, 0, 0)));
-    landmarks.push({ id, points: samples.map(sample => sample.point), width, normal });
+    landmarks.push({ id, points: samples.map(sample => sample.point), width, normal,
+      ...(pose.torsoCurve ? { normals: samples.map(sample => sample.normal) } : {}) });
   };
 
   for (const [name, sign] of [["left", -1], ["right", 1]] as const) {
