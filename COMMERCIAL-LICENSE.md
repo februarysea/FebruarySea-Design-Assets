@@ -8,7 +8,7 @@ workout-motion 当前不设收费套餐。项目原创代码、动作定义、�
 - **许可有明确的机构使用条款**：慈善、教育、公共研究、公共安全或卫生、环保与政府机构的使用，依 LICENSE 的 Noncommercial Organizations 条款判断；不能仅凭是否收费来概括全部许可范围。
 - **公开源码不等于无限制商用**：本项目是源码可见项目，不宣称符合 OSI 开源定义。
 
-商业授权请通过 [GitHub 授权申请](https://github.com/februarysea/workout-motion/issues/new?template=commercial-license.yml)
+商业授权请通过 [GitHub 授权申请](https://github.com/februarysea/FebruarySea-Design-Assets/issues/new?template=commercial-license.yml)
 联系 februarysea，说明使用场景、交付方式、涉及动作与预计范围。公开 issue 中请勿填写合同、密钥或其他保密材料。
 提交申请本身不构成授权，也不代表存在固定价格。
 

@@ -1,8 +1,8 @@
-# workout-motion
+# FebruarySea Design Assets
 
 用于训练记录、健身应用和网站的 SVG 运动动画库。
 
-**[在线演示](https://jichunhou.me/workout-motion/)** · [English](README.md) · **简体中文**
+**[在线演示](https://jichunhou.me/FebruarySea-Design-Assets/)** · [English](README.md) · **简体中文**
 
 - **92 个动作**，覆盖自由重量、器械、绳索、自重与核心训练，共用一致的视觉风格，持续扩充中。
 - **零运行时依赖**，JavaScript API 不绑定框架。
@@ -10,7 +10,7 @@
 
 | 深蹲 | 卧推 | 硬拉 | 引体向上 |
 | :---: | :---: | :---: | :---: |
-| [![深蹲](site/previews/squat.gif)](https://jichunhou.me/workout-motion/?lang=zh&motion=squat) | [![卧推](site/previews/bench-press.gif)](https://jichunhou.me/workout-motion/?lang=zh&motion=bench-press) | [![硬拉](site/previews/conventional-deadlift.gif)](https://jichunhou.me/workout-motion/?lang=zh&motion=conventional-deadlift) | [![引体向上](site/previews/pull-up.gif)](https://jichunhou.me/workout-motion/?lang=zh&motion=pull-up) |
+| [![深蹲](site/previews/squat.gif)](https://jichunhou.me/FebruarySea-Design-Assets/?lang=zh&motion=squat) | [![卧推](site/previews/bench-press.gif)](https://jichunhou.me/FebruarySea-Design-Assets/?lang=zh&motion=bench-press) | [![硬拉](site/previews/conventional-deadlift.gif)](https://jichunhou.me/FebruarySea-Design-Assets/?lang=zh&motion=conventional-deadlift) | [![引体向上](site/previews/pull-up.gif)](https://jichunhou.me/FebruarySea-Design-Assets/?lang=zh&motion=pull-up) |
 
 以上为 2 倍速的完整动作循环动画，点击预览可进入交互演示。
 
@@ -19,8 +19,8 @@
 使用 Node.js 20+ 和 pnpm 10.28.2 从源码构建 SVG 资源：
 
 ```sh
-git clone https://github.com/februarysea/workout-motion.git
-cd workout-motion
+git clone https://github.com/februarysea/FebruarySea-Design-Assets.git
+cd FebruarySea-Design-Assets
 pnpm install --frozen-lockfile
 pnpm build
 ```

@@ -1,8 +1,8 @@
-# workout-motion
+# FebruarySea Design Assets
 
 An SVG exercise animation library for training logs, fitness apps and websites.
 
-**[Live demo](https://jichunhou.me/workout-motion/)** · **English** · [简体中文](README.zh-CN.md)
+**[Live demo](https://jichunhou.me/FebruarySea-Design-Assets/)** · **English** · [简体中文](README.zh-CN.md)
 
 - **92 exercises** in a consistent visual style, covering free weights, machines, cables, bodyweight and core training, with more to come.
 - **No runtime dependencies**, with a framework-independent JavaScript API.
@@ -10,7 +10,7 @@ An SVG exercise animation library for training logs, fitness apps and websites.
 
 | Squat | Bench Press | Deadlift | Pull-up |
 | :---: | :---: | :---: | :---: |
-| [![Squat](site/previews/squat.gif)](https://jichunhou.me/workout-motion/?lang=en&motion=squat) | [![Bench Press](site/previews/bench-press.gif)](https://jichunhou.me/workout-motion/?lang=en&motion=bench-press) | [![Deadlift](site/previews/conventional-deadlift.gif)](https://jichunhou.me/workout-motion/?lang=en&motion=conventional-deadlift) | [![Pull-up](site/previews/pull-up.gif)](https://jichunhou.me/workout-motion/?lang=en&motion=pull-up) |
+| [![Squat](site/previews/squat.gif)](https://jichunhou.me/FebruarySea-Design-Assets/?lang=en&motion=squat) | [![Bench Press](site/previews/bench-press.gif)](https://jichunhou.me/FebruarySea-Design-Assets/?lang=en&motion=bench-press) | [![Deadlift](site/previews/conventional-deadlift.gif)](https://jichunhou.me/FebruarySea-Design-Assets/?lang=en&motion=conventional-deadlift) | [![Pull-up](site/previews/pull-up.gif)](https://jichunhou.me/FebruarySea-Design-Assets/?lang=en&motion=pull-up) |
 
 Full motion loops at 2× speed. Click a preview for interactive playback.
 
@@ -19,8 +19,8 @@ Full motion loops at 2× speed. Click a preview for interactive playback.
 Build the SVG assets from source with Node.js 20+ and pnpm 10.28.2:
 
 ```sh
-git clone https://github.com/februarysea/workout-motion.git
-cd workout-motion
+git clone https://github.com/februarysea/FebruarySea-Design-Assets.git
+cd FebruarySea-Design-Assets
 pnpm install --frozen-lockfile
 pnpm build
 ```

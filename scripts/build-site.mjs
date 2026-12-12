@@ -53,7 +53,7 @@ await writeFile(new URL('license.html', output), `<!doctype html>
         <p data-i18n="summary">Free for noncommercial use. Commercial use requires written permission.</p>
         <p data-i18n="conditions">Keep attribution and license notices. Full terms govern.</p>
         <nav aria-label="License resources" data-i18n-label="resources">
-          <a href="https://github.com/februarysea/workout-motion/issues/new?template=commercial-license.yml" target="_blank" rel="noopener noreferrer" data-i18n="request">Request commercial permission ↗</a>
+          <a href="https://github.com/februarysea/FebruarySea-Design-Assets/issues/new?template=commercial-license.yml" target="_blank" rel="noopener noreferrer" data-i18n="request">Request commercial permission ↗</a>
         </nav>
       </header>
       <details id="license-terms">
