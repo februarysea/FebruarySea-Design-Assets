@@ -13,11 +13,16 @@ export function sagittalLegFloor(hip: Vec3, knee: Vec3, ankle: Vec3): number {
     const offset = radii[i] * (after.z - before.z) / Math.hypot(after.y - before.y, after.z - before.z);
     left.push(point.y + offset); right.push(point.y - offset);
   });
-  const outline = [...left, ...right.reverse()], n = outline.length;
+  return closedContourFloor([...left, ...right.reverse()], .88);
+}
+
+/** Minimum height over every cubic segment, including extrema between section rings. */
+export function closedContourFloor(outline: readonly number[], tension: number): number {
+  const n = outline.length;
   let floor = Infinity;
   for (let i = 0; i < n; i++) {
     const a = outline[(i + n - 1) % n], b = outline[i], c = outline[(i + 1) % n], d = outline[(i + 2) % n];
-    const c1 = b + (c - a) * .88 / 6, c2 = c - (d - b) * .88 / 6;
+    const c1 = b + (c - a) * tension / 6, c2 = c - (d - b) * tension / 6;
     const A = -b + 3 * c1 - 3 * c2 + c, B = 2 * (b - 2 * c1 + c2), C = c1 - b;
     const roots: number[] = [];
     if (Math.abs(A) < 1e-12) { if (Math.abs(B) > 1e-12) roots.push(-C / B); }

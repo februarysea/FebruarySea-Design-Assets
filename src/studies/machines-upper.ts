@@ -1,25 +1,27 @@
+import { groundedReviewMotion } from './review-fixes360-common.js';
 import { add, bendJoint, BODY, cross, mul, sub, unit, v } from "./rig.js";
 import type { StudyPose } from "./rig.js";
 import { body, cycle, SIDES, stages, study, X, Y, Z } from "./expansion-common.js";
 import { grip, middle, pad, pressGrip, rod, roller, seated, tower } from "./machine-common.js";
 
-function shoulderPressMachine(phase: number): StudyPose {
+function pressMachine(phase: number, overhead: boolean): StudyPose {
   const a = cycle(phase), pose = seated(), rods = [...pose.apparatus!.rods!, ...tower(-.65, -.32, 1.73, .17 * a)], rollers = [];
   for (const [side, sign] of SIDES) {
-    const pivot = v(sign * .44, 1.0, -.40);
-    const angle = .31 + .85 * a;
-    const point = add(pivot, v(0, .79 * Math.sin(angle), .79 * Math.cos(angle)));
-    const center = add(point, v(-sign * .14, 0, 0));
-    pressGrip(pose, side, center, X, v(sign * .85, -.8, -.12));
+    const pivot = overhead ? v(sign * .44, 1.0, -.40) : v(sign * .64, 1.58, .192);
+    const angle = overhead ? .31 + .85 * a : .10 + .55 * a;
+    const point = overhead ? add(pivot, v(0, .79 * Math.sin(angle), .79 * Math.cos(angle))) : add(pivot, v(0, -.63 * Math.cos(angle), .63 * Math.sin(angle)));
+    const center = add(point, v(-sign * (overhead ? .14 : .34), 0, 0));
+    pressGrip(pose, side, center, X, overhead ? v(sign * .85, -.8, -.12) : v(sign * .8, -.6, -.6));
     rods.push(rod(`${side}-upright`, v(pivot.x, .03, -.39), v(pivot.x, pivot.y, -.39)), rod(`${side}-pivot-brace`, v(pivot.x, pivot.y, -.39), pivot), rod(`${side}-moving-arm`, pivot, point), rod(`${side}-handle`, add(center, v(-sign * .055, 0, 0)), point));
     rollers.push(roller(`${side}-pivot`, pivot, .055, .055));
   }
   pose.apparatus = { ...pose.apparatus, rods, rollers };
-  pose.localOcclusion = { shoulders: true, elbows: true };
-  pose.camera = { yaw: 38, pitch: 11, viewBox: "-20 45 385 310" };
+  pose.localOcclusion = { shoulders: true, elbows: true, ...(!overhead ? { shoulderInk: true } : {}) };
+  pose.camera = { yaw: overhead ? 38 : 32, pitch: 11, viewBox: overhead ? "-20 45 385 310" : "-20 55 385 300" };
   return pose;
 }
-export const shoulderPressMachineStudy = study("shoulder-press-machine", "Machine Shoulder Press", "器械推肩", "背臀固定座垫，从肩上方握位沿器械臂圆弧向上推举，再控制下放", p => shoulderPressMachine(p), stages("肩上握柄", "向上推举", "头顶伸展"));
+export const chestPressMachineStudy = groundedReviewMotion(study("chest-press-machine", "Machine Chest Press", "器械推胸", "背臀贴垫、双脚落地，握住胸前把手并沿器械臂的圆弧向前推", p => pressMachine(p, false), stages("胸前握柄", "向前推起", "手臂近伸直")));
+export const shoulderPressMachineStudy = groundedReviewMotion(study("shoulder-press-machine", "Machine Shoulder Press", "器械推肩", "背臀固定座垫，从肩上方握位沿器械臂圆弧向上推举，再控制下放", p => pressMachine(p, true), stages("肩上握柄", "向上推举", "头顶伸展")));
 
 function flyMachine(phase: number, reverse: boolean): StudyPose {
   const a = cycle(phase), pose = seated(.61, -.04, !reverse), j = pose.joints;
@@ -48,10 +50,10 @@ function flyMachine(phase: number, reverse: boolean): StudyPose {
   pose.apparatus = { ...pose.apparatus, rods, pads, rollers };
   pose.camera = { yaw: reverse ? 127 : 45, pitch: 10, viewBox: "-30 35 405 320" }; return pose;
 }
-export const pecDeckStudy = study("pec-deck", "Pec Deck Fly", "蝴蝶机夹胸", "背贴垫、肩放低，肘略低于肩且保持微屈，双手从两侧合拢到胸前", p => flyMachine(p, false), stages("肩下沉双臂打开", "胸前合拢", "双手接近"), 3900);
-export const reversePecDeckStudy = study("reverse-pec-deck", "Reverse Pec Deck Fly", "反向蝴蝶机飞鸟", "面向器械、胸部贴垫，保持肘角并将胸前双手向两侧打开", p => flyMachine(p, true), stages("胸前握柄", "向两侧打开", "双臂展开"), 3900);
+export const pecDeckStudy = groundedReviewMotion(study("pec-deck", "Pec Deck Fly", "蝴蝶机夹胸", "背贴垫、肩放低，肘略低于肩且保持微屈，双手从两侧合拢到胸前", p => flyMachine(p, false), stages("肩下沉双臂打开", "胸前合拢", "双手接近"), 3900));
+export const reversePecDeckStudy = groundedReviewMotion(study("reverse-pec-deck", "Reverse Pec Deck Fly", "反向蝴蝶机飞鸟", "面向器械、胸部贴垫，保持肘角并将胸前双手向两侧打开", p => flyMachine(p, true), stages("胸前握柄", "向两侧打开", "双臂展开"), 3900));
 
-export const chestSupportedRowStudy = study("chest-supported-row-machine", "Chest-supported Machine Row", "器械胸托划船", "胸廓靠住前方胸垫，双手向下肋附近拉回，肘部后移而躯干保持固定", phase => {
+export const chestSupportedRowStudy = groundedReviewMotion(study("chest-supported-row-machine", "Chest-supported Machine Row", "器械胸托划船", "胸廓靠住前方胸垫，双手向下肋附近拉回，肘部后移而躯干保持固定", phase => {
   const a = cycle(phase), pose = seated(.61, .12, false), j = pose.joints;
   const radius = Math.hypot(.70, -.106), startAngle = Math.atan2(-.106, .70), endAngle = Math.atan2(-.406, .58), angle = startAngle + (endAngle - startAngle) * a;
   const up = v(0, Math.cos(.12), Math.sin(.12)), front = v(0, -Math.sin(.12), Math.cos(.12));
@@ -66,7 +68,7 @@ export const chestSupportedRowStudy = study("chest-supported-row-machine", "Ches
   }
   pose.apparatus = { ...pose.apparatus, pads: [...pose.apparatus!.pads!, pad("chest", chest, up, .34, .27, mul(front, -1))], rods, rollers };
   pose.camera = { yaw: 46, pitch: 12, viewBox: "-30 70 400 285" }; return pose;
-}, stages("胸托伸臂", "屈肘后拉", "握柄靠近下肋"), 3900);
+}, stages("胸托伸臂", "屈肘后拉", "握柄靠近下肋"), 3900));
 
 export const assistedPullUpStudy = study("assisted-pull-up", "Assisted Pull-up", "器械辅助引体", "双手固定握住上方横杆，双膝持续贴活动垫，身体上拉时膝垫上升、配重下降", phase => {
   const a = cycle(phase), barY = 2.15, barZ = .13, halfGrip = .36;
@@ -96,4 +98,4 @@ export const assistedPullUpStudy = study("assisted-pull-up", "Assisted Pull-up",
   return pose;
 }, stages("双膝贴垫", "屈肘上拉", "下巴越杆"), 4100);
 
-export const upperMachineStudies = [pecDeckStudy, shoulderPressMachineStudy, chestSupportedRowStudy, reversePecDeckStudy, assistedPullUpStudy] as const;
+export const upperMachineStudies = [chestPressMachineStudy, pecDeckStudy, shoulderPressMachineStudy, chestSupportedRowStudy, reversePecDeckStudy, assistedPullUpStudy] as const;

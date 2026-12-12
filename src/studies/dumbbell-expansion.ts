@@ -1,3 +1,4 @@
+import { groundedReviewMotion } from './review-fixes360-common.js';
 import { add, bendJoint, blend, BODY, dot, mul, sub, unit, v } from "./rig.js";
 import type { MotionStudy, StudyPose, Vec3 } from "./rig.js";
 
@@ -85,7 +86,7 @@ export const singleArmDumbbellRowStudy: MotionStudy = {
   },
 };
 
-export const inclineDumbbellPressStudy: MotionStudy = {
+export const inclineDumbbellPressStudy: MotionStudy = groundedReviewMotion({
   id: "incline-dumbbell-press", label: "Incline Dumbbell Press", chinese: "上斜哑铃卧推",
   subtitle: "30°上斜凳支撑背部，双脚着地，向上推起并自然靠拢", durationMs: 3600,
   keyframes: frames("胸侧起始", "上推内收", "伸臂顶端"),
@@ -134,7 +135,7 @@ export const inclineDumbbellPressStudy: MotionStudy = {
       localOcclusion: { elbows: true },
     };
   },
-};
+});
 
 export const dumbbellShoulderPressStudy: MotionStudy = {
   id: "dumbbell-shoulder-press", label: "Dumbbell Shoulder Press", chinese: "站姿哑铃推举",

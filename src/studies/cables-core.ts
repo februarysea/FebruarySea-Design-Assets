@@ -1,3 +1,4 @@
+import { routeStation } from './cable-common.js';
 import { add, bendJoint, BODY, mul, sub, v } from "./rig.js";
 import type { StudyPose, Vec3 } from "./rig.js";
 import { cycle, SIDES, stages, study, Y, Z } from "./expansion-common.js";
@@ -18,7 +19,7 @@ export const pallofPressStudy = study("pallof-press", "Pallof Press", "Pallof �
   }
   cableStation(pose, "side", anchor, 1.76);
   twoHandHandle(pose, center, Y, Z, anchor);
-  pose.camera = { yaw: 40, pitch: 11, viewBox: "-40 15 435 340" }; return pose;
+  pose.camera = { yaw: 40, pitch: 11, viewBox: "-40 15 435 340" }; return routeStation(pose);
 }, stages("胸前双手握柄", "向正前方推出", "躯干保持不转"), 3900);
 
 export const cableWoodchopStudy = study("cable-woodchop", "High-to-low Cable Woodchop", "绳索高位伐木", "把手从左肩前向右髋前斜拉，胸廓与骨盆一起转动，脚以前掌为支点跟随转向", phase => {
@@ -37,7 +38,7 @@ export const cableWoodchopStudy = study("cable-woodchop", "High-to-low Cable Woo
   }
   cableStation(pose, "high", anchor, 1.98);
   twoHandHandle(pose, center, axis, turn(Z, yaw), anchor);
-  pose.camera = { yaw: 26, pitch: 11, viewBox: "-55 5 455 350" }; return pose;
+  pose.camera = { yaw: 26, pitch: 11, viewBox: "-55 5 455 350" }; return routeStation(pose);
 }, stages("左肩前高位握柄", "转体斜向下拉", "把手到右髋前"), 4200);
 
 export const coreCableStudies = [pallofPressStudy, cableWoodchopStudy] as const;

@@ -28,11 +28,33 @@ import { upperBodyweightStudies } from "./studies/bodyweight-upper.js";
 import { lowerBodyweightStudies } from "./studies/bodyweight-lower.js";
 import { floorBodyweightStudies } from "./studies/bodyweight-floor.js";
 import { stabilityCoreStudies } from "./studies/core-stability.js";
+import { flexionCoreStudies } from "./studies/core-flexion.js";
+import { supineCoreStudies } from "./studies/core-supine.js";
+import { uprightCoreStudies } from "./studies/core-upright.js";
+import { extensionCoreStudies } from "./studies/core-extension.js";
+import { farmersWalkStudy } from "./studies/carries.js";
+import { priorityGymStudies } from "./studies/priority-gym.js";
+export { priorityGymStudies } from "./studies/priority-gym.js";
+import { kettlebellStudies } from "./studies/kettlebells.js";
+export { kettlebellStudies } from "./studies/kettlebells.js";
+import { expansion200Studies } from "./studies/expansion-200.js";
+export { expansion200Studies, plyometricStudies, accessory200Studies } from "./studies/expansion-200.js";
+import { expansion500Studies } from './studies/expansion-500.js';
+import { expansion360Studies } from './studies/expansion-360.js';
+export { expansion360Studies, machine360Studies, strength360Studies, accessory360Studies } from './studies/expansion-360.js';
+import { expansion340Studies } from './studies/expansion-340.js';
+export { expansion340Studies, plyometric340Studies, speed340Studies, agility340Studies } from './studies/expansion-340.js';
+import { expansion320Studies } from "./studies/expansion-320.js";
+export { expansion320Studies, plyometric320Studies, agility320Studies } from "./studies/expansion-320.js";
+import { expansion300Studies } from "./studies/expansion-300.js";
+export { expansion300Studies, band300Studies, pilates300Studies, accessory300Studies, mobility300Studies } from "./studies/expansion-300.js";
+import { expansion250Studies } from "./studies/expansion-250.js";
+export { expansion250Studies, mobility250Studies, flexibility250Studies, conditioning250Studies, strength250Studies } from "./studies/expansion-250.js";
 import { drawStudy, drawCharacter, pathsMarkup } from "./studies/draw.js";
 import type { CharacterView } from "./studies/draw.js";
 import type { PlayerOptions, WorkoutPlayer } from "./player.js";
 
-/** Runtime catalog of 92 H2 motions. */
+/** The H2 catalog groups motions by their source studies. */
 export const benchmarkStudies = [benchStudy, squatStudy, overheadStudy] as const;
 export const batchAStudies = [bentOverRowStudy, barbellCurlStudy, frontSquatStudy] as const;
 export const batchBStudies = [lowBarSquatStudy, reverseLungeStudy, gluteBridgeStudy, hipThrustStudy, singleArmDumbbellRowStudy, inclineDumbbellPressStudy, dumbbellShoulderPressStudy, hammerCurlStudy, lateralRaiseStudy, seatedCableRowStudy, latPulldownStudy, tricepsPushdownStudy, dipStudy] as const;
@@ -41,8 +63,9 @@ export const expansionStudies = [...pushExpansionStudies, ...pullExpansionStudie
 export const machineStudies = [...lowerMachineStudies, ...upperMachineStudies, ...smithMachineStudies, ...accessoryMachineStudies] as const;
 export const cableStudies = [...upperCableStudies, ...lowerCableStudies, ...coreCableStudies] as const;
 export const bodyweightStudies = [...upperBodyweightStudies, ...lowerBodyweightStudies, ...floorBodyweightStudies] as const;
-export const coreStudies = [...stabilityCoreStudies] as const;
-export const reviewStudies = [...deadliftStudies, ...batchBStudies, ...batchAStudies, ...benchmarkStudies, romanianStudy, pullupStudy, landmineStudy, cleanStudy, powerCleanStudy, boxJumpStudy, depthBoxJumpStudy, lateralBoxJumpStudy, ...expansionStudies, ...machineStudies, ...cableStudies, ...bodyweightStudies, ...coreStudies] as const;
+export const coreStudies = [...stabilityCoreStudies, ...flexionCoreStudies, ...supineCoreStudies, ...uprightCoreStudies, ...extensionCoreStudies] as const;
+export const carryStudies = [farmersWalkStudy] as const;
+export const reviewStudies = [...deadliftStudies, ...batchBStudies, ...batchAStudies, ...benchmarkStudies, romanianStudy, pullupStudy, landmineStudy, cleanStudy, powerCleanStudy, boxJumpStudy, depthBoxJumpStudy, lateralBoxJumpStudy, ...expansionStudies, ...machineStudies, ...cableStudies, ...bodyweightStudies, ...coreStudies, ...carryStudies, ...priorityGymStudies, ...kettlebellStudies, ...expansion200Studies, ...expansion250Studies, ...expansion300Studies, ...expansion320Studies, ...expansion340Studies, ...expansion360Studies, ...expansion500Studies] as const;
 
 function find(id: string) {
   const study = reviewStudies.find(study => study.id === id);
@@ -108,12 +131,25 @@ export function createStudyPlayer(host: HTMLElement, id: string, options: Player
     const parts=drawStudy(study.pose(phase));
     let cursor=group.firstElementChild;
     for(const part of parts){
-      const path=paths.get(part.id)!;
+      let path=paths.get(part.id);
+      if(!path){
+        path=doc.createElementNS("http://www.w3.org/2000/svg","path");
+        path.setAttribute("data-part",part.id);
+        paths.set(part.id,path);
+      }
+      const width=String(part.width);
+      if(path.getAttribute("stroke-width")!==width)path.setAttribute("stroke-width",width);
       if(path.getAttribute("d")!==part.d)path.setAttribute("d",part.d);
       if(path.getAttribute("stroke")!==part.stroke)path.setAttribute("stroke",part.stroke);
       if(path.getAttribute("fill")!==part.fill)path.setAttribute("fill",part.fill);
       if(path!==cursor) group.insertBefore(path,cursor);
       cursor=path.nextElementSibling;
+    }
+    // Every visible part is now before the cursor, in the renderer's depth order.
+    while(cursor){
+      const next=cursor.nextElementSibling;
+      cursor.remove();
+      cursor=next;
     }
   };
   const tick=(time:number)=>{

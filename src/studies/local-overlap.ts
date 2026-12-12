@@ -43,7 +43,7 @@ function halfPlane(points: Point2[], signed: (p: Point2) => number, inside: bool
 }
 /** Subtract convex equipment silhouettes from a filled limb without inventing
  * new outline strokes along the cut. The real outer contour is clipped apart. */
-function subtractPolygons(d: string, masks: Point2[][]): string {
+export function subtractPolygons(d: string, masks: Point2[][]): string {
   let pieces = flattenPath(d).map(openPolygon).filter(p => p.length >= 3);
   for (const raw of masks) {
     const mask = openPolygon(raw), direction = area(mask) >= 0 ? 1 : -1, result: Point2[][] = [];

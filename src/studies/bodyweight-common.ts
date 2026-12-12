@@ -58,6 +58,11 @@ export function quadrupedPose(): StudyPose {
   return pose;
 }
 
+export function loweredFreeHand(pose: StudyPose, side: "left" | "right", wrist: Vec3, pole: Vec3, forward: Vec3, normal = Y): void {
+  arm(pose.joints, side, wrist, pole);
+  (pose.handContacts ??= {})[side] = { center: add(wrist, mul(unit(forward), .05)), forward: unit(forward), normal };
+}
+
 export function bodyUp(pose: StudyPose): Vec3 {
   const j = pose.joints;
   return unit(sub(mul(add(j.leftShoulder, j.rightShoulder), .5), mul(add(j.leftHip, j.rightHip), .5)));

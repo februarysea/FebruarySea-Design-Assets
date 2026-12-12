@@ -1,6 +1,11 @@
+import { ballPaths } from './ball-geometry.js';
 import { add, blend, cross, dot, mul, sub, unit, v } from "./rig.js";
 import type { StudyPose, Vec3 } from "./rig.js";
 import { characterPose } from "./character.js";
+import { gripTube } from "./grip-tube.js";
+import { palmHull } from "./palm-occlusion.js";
+import type { PalmHull } from "./palm-occlusion.js";
+import { wrapPoint } from "./wrap-hand.js";
 import { gripFrame } from "./grip.js";
 import { torsoLandmarks } from "./anatomy.js";
 import { garmentGeometry, garmentRingPoint, garmentRingPoints } from "./shorts.js";
@@ -9,6 +14,7 @@ import { shoeGeometry } from "./feet.js";
 import { refineSurfaceDepth } from "./surface-depth.js";
 import { refineContactOcclusion } from "./contact-occlusion.js";
 import { refineLocalOverlap } from "./local-overlap.js";
+import { kettlebellPaths,orderPassingBell } from "./kettlebell-geometry.js";
 import { torsoFrameAt, torsoRadii, torsoSurfaceAt, TORSO_SECTIONS } from "./torso-curve.js";
 
 type P = { x: number; y: number };
@@ -217,6 +223,7 @@ function disk(center: Vec3, radius: number): string {
 
 return function draw(pose: StudyPose, equipment = true): StudyPath[] {
   let parts: StudyPath[] = [];
+  const wrappedPalms:PalmHull[]=[];
   const push = (id: string, d: string, z: number, fill = PAPER, stroke = INK, width = 1.55) => {
     if (pose.localOcclusion?.rollers && /^(left|right)-(calf|shin)$/.test(id)) {
       const name=id.startsWith("left")?"left":"right",knee=pose.joints[`${name}Knee`],ankle=pose.joints[`${name}Ankle`],axis=unit(sub(ankle,knee));
@@ -288,7 +295,7 @@ return function draw(pose: StudyPose, equipment = true): StudyPath[] {
   pose.groundContacts?.forEach((contact, index) => {
     push(`support-floor-${index}`,line([add(contact,v(-.16,0,0)),add(contact,v(.16,0,0))]),-10,"none",MUTED,.6);
   });
-  // New apparatus is opt-in; accepted barbell/bench artwork retains its paths.
+  // Keep the original barbell and bench paths when the apparatus is absent.
   if(equipment) {
     const ring=(center:Vec3,axis:Vec3,radius:number)=>{
       const tangent=unit(cross(axis,Math.abs(axis.y)<.9?v(0,1,0):v(1,0,0)));
@@ -301,7 +308,7 @@ return function draw(pose: StudyPose, equipment = true): StudyPath[] {
         push(`${id}-${i}`,line([start,end]),depth(midpoint(start,end)),"none",stroke,width);
       }
     };
-    for(const bar of pose.apparatus?.rods??[]) rod(`apparatus-${bar.id}`,bar.a,bar.b,Math.min(3.2,(bar.radius??.012)*2*SCALE),MUTED);
+    for(const bar of pose.apparatus?.rods??[]) if(!bar.palmOcclusion)rod(`apparatus-${bar.id}`,bar.a,bar.b,Math.min(3.2,(bar.radius??.012)*2*SCALE),MUTED);
     for(const cable of pose.apparatus?.cables??[]) rod(`cable-${cable.id}`,cable.a,cable.b,1.1,MUTED);
     for(const pad of pose.apparatus?.pads??[]) {
       const along=unit(pad.axis),across=pad.across?unit(pad.across):v(1,0,0);
@@ -403,7 +410,7 @@ return function draw(pose: StudyPose, equipment = true): StudyPath[] {
     // One uninterrupted shoe envelope. The near sole is a single line, so no
     // hidden far sole can cross the upper in the front / side character views.
     const soleSide=dot(footSide,view)>=0?1:-1;
-    const shoePath = silhouette(shoe,pose.exactSurfaceContours ? 0 : .42);
+    const shoePath = silhouette(shoe,(pose.exactSurfaceContours || pose.exactFeetContours) ? 0 : .42);
     push(`${name}-shoe`,shoePath,depth(ankle)+.025,PAPER,edge,1.4);
     const solePath=smoothLine([fp(-.058,soleSide*.042,.031),fp(.07,soleSide*.052,.031),fp(footLength+.018,soleSide*.041,.030)]);
     push(`${name}-sole`,pose.surfaceFeet ? clipLineInside(solePath,flattenPath(shoePath)) : solePath,depth(ankle)+.03,"none",DETAIL,.95);
@@ -515,7 +522,7 @@ return function draw(pose: StudyPose, equipment = true): StudyPath[] {
   // Neck and head share the torso frame, so lying and standing figures match.
   const neckBase=add(shoulders,mul(axis,-.008));
   push("neck",volume([{center:neckBase,rx:.06,rz:.055},{center:j.neck,rx:.047,rz:.046},{center:add(j.head,mul(axis,-.083)),rx:.05,rz:.048}],side,front),curve ? depth(midpoint(neckBase, j.neck)) : torsoDepth-.001,SKIN);
-  const headAxis=unit(sub(j.head,j.neck)),headSide=curve ? unit(sub(side, mul(headAxis, dot(side, headAxis)))) : side,headFront=unit(cross(headSide,headAxis));
+  const headAxis=unit(sub(j.head,j.neck)),headSide=pose.headSide ? unit(sub(pose.headSide,mul(headAxis,dot(pose.headSide,headAxis)))) : curve ? unit(sub(side, mul(headAxis, dot(side, headAxis)))) : side,headFront=unit(cross(headSide,headAxis));
   const hp=(x:number,y:number,z:number)=>add(add(add(j.head,mul(headSide,x)),mul(headAxis,y)),mul(headFront,z));
   const headRings=[[-.113,.034,.043],[-.076,.059,.069],[-.012,.078,.090],[.084,.077,.087],[.127,.068,.074]];
   const skull=headRings.flatMap(([height,rx,rz])=>Array.from({length:12},(_,i)=>hp(Math.cos(i*Math.PI/6)*rx,height,Math.sin(i*Math.PI/6)*rz)));
@@ -527,7 +534,7 @@ return function draw(pose: StudyPose, equipment = true): StudyPath[] {
   push("hair",line(hairline),depth(j.head)+.020,"none",faceVisible?INK:"none",1.2);
   const facePoints=[hp(.044,.021,.074),hp(.010,.033,.090),hp(.005,-.026,.090),hp(.022,-.030,.088)];
   push("face-profile",line(facePoints),depth(j.head)+.021,"none",faceVisible?DETAIL:"none",1.08);
-  push("ear",smoothLine([hp(.076,.025,.004),hp(.092,.033,.015),hp(.092,-.005,.022),hp(.077,-.021,.009)]),depth(j.head)+.023,"none",INK,1);
+  push("ear",smoothLine([hp(.076,.025,.004),hp(.092,.033,.015),hp(.092,-.005,.022),hp(.077,-.021,.009)]),depth(j.head)+.023,"none",pose.headSide && dot(headSide,view)<=0 ? "none" : INK,1);
 
   // A rigid bar with circular plates perpendicular to its X axis. Splitting the
   // shaft lets the near and far ends occlude the figure consistently.
@@ -563,7 +570,7 @@ return function draw(pose: StudyPose, equipment = true): StudyPath[] {
 
   if(equipment&&pose.landmine) {
     const {pivot,tip,plateRadius}=pose.landmine;
-    const shaft=unit(sub(tip,pivot)),crosswise=v(1,0,0),radial=unit(cross(shaft,crosswise));
+    const shaft=unit(sub(tip,pivot)),crosswise=pose.landmine.orthogonalFrame?unit(sub(v(1,0,0),mul(shaft,shaft.x))):v(1,0,0),radial=unit(cross(shaft,crosswise));
     const ringPoints=(center:Vec3,radius:number)=>Array.from({length:32},(_,i)=>add(center,add(mul(crosswise,Math.cos(i*Math.PI/16)*radius),mul(radial,Math.sin(i*Math.PI/16)*radius))));
     const disc=(center:Vec3,radius:number)=>contour(ringPoints(center,radius).map(project),1);
     for(let i=0;i<8;i++) {
@@ -590,7 +597,50 @@ return function draw(pose: StudyPose, equipment = true): StudyPath[] {
     const frame=gripFrame(pose,name);
     const gp=(x:number,y:number,z:number)=>add(add(add(frame.center,mul(frame.across,x)),mul(frame.along,y)),mul(frame.palm,z));
     const holding=equipment&&(!!bar||pose.landmine?.hand===name||!!pose.handholds?.[name]);
+    const pinch=pose.pinches?.[name];
+    if(pinch) {
+      const n=unit(pinch.normal),down=unit(pinch.down),wide=unit(cross(n,down)),edge=pinch.edge;
+      const at=(x:number,y:number,z:number)=>add(edge,add(mul(wide,x),add(mul(down,y),mul(n,z))));
+      const palm=[add(wrist,mul(wide,-.027)),add(wrist,mul(wide,.027)),at(.036,-.035,0),at(-.036,-.035,0)];
+      push(`${name}-hand`,silhouette(palm,.18),Math.max(...palm.map(depth))+.010,SKIN,INK,1.12);
+      for(let finger=0;finger<4;finger++) {
+        const x=(finger-1.5)*.016,points=[at(x,-.035,0),at(x,-.014,pinch.halfThickness+.009),at(x,.027,pinch.halfThickness+.009),at(x,.052,pinch.halfThickness+.007)];
+        push(`${name}-pinch-finger-${finger}`,smoothLine(points),Math.max(...points.map(depth))+.009,'none',INK,2.8);
+        push(`${name}-pinch-finger-fill-${finger}`,smoothLine(points),Math.max(...points.map(depth))+.0091,'none',SKIN,1.3);
+      }
+      const thumb=[at(.032,-.030,-.010),at(.045,.004,-pinch.halfThickness-.008),at(.023,.045,-pinch.halfThickness-.008)];
+      push(`${name}-thumb`,smoothLine(thumb),Math.max(...thumb.map(depth))+.010,'none',INK,4.2);
+      push(`${name}-thumb-fill`,smoothLine(thumb),Math.max(...thumb.map(depth))+.0101,'none',SKIN,2.5);
+      continue;
+    }
     const contact=pose.handContacts?.[name];
+    const wrap=pose.wraps?.[name];
+    if(wrap){
+      const {axis,curl}=wrap,side=name==='left'?1:-1;
+      const at=(x:number,u:number,skin:number)=>wrapPoint(wrap,x,u,skin);
+      const hull:Vec3[]=[];
+      for(let i=0;i<=12;i++){
+        const u=i/12,w=.027+.010*Math.sin(Math.PI*u);
+        for(const x of [-w,w])for(const skin of [-.010,.010])hull.push(at(x,u,skin));
+      }
+      const heel=add(wrist,mul(frame.reach,-.012));
+      hull.push(add(heel,mul(axis,.022)),sub(heel,mul(axis,.022)));
+      if(pose.kettlebells?.some(b=>b.splitHandle)||pose.apparatus?.rods?.some(r=>r.palmOcclusion))wrappedPalms.push(palmHull(hull,project,view));
+      const z=Math.max(...hull.map(depth));
+      push(name+'-hand',silhouette(hull,.12),z,SKIN,INK,1.12);
+      for(let i=0;i<3;i++){
+       const x=(i-1)*.017;
+       push(name+'-finger-'+i,smoothLine([at(x,.48,.010),at(x,.66,.010),at(x,.80,.010),at(x,.96,.010)]),z+.001,'none',MUTED,.55);
+      }
+      if(wrap.floorCenter){
+       const crease=[at(-.023,.26,.010),at(-.003,.30,.010),at(.019,.26,.010)];
+       const id=name+(pose.handholds?.[name]?'-grip':'-palm-crease');
+       push(id,smoothLine(crease),z+.0011,'none',MUTED,.5);
+      }
+      const thumb=[at(side*.027,.04,.006),at(side*.049,.22,.009),at(side*(.047-.027*curl),.40+.35*curl,.011)];
+      push(name+'-thumb',smoothLine(thumb),z+.002,'none',INK,1.4);
+      continue;
+    }
     if(contact) {
       const normal=unit(contact.normal),forward=unit(contact.forward),lateral=unit(cross(normal,forward));
       const at=(x:number,y:number,z:number)=>add(add(add(contact.center,mul(lateral,x)),mul(forward,y)),mul(normal,z));
@@ -689,6 +739,11 @@ return function draw(pose: StudyPose, equipment = true): StudyPath[] {
     }
     push(`${name}-wrist-crease`,smoothLine([gp(-.022,-.059,face*.023),gp(0,-.057,face*.024),gp(.022,-.059,face*.023)]),gripDepth+.004,"none",MUTED,.65);
   }
+  if(equipment) for(const ball of pose.balls??[]) parts.push(...ballPaths(ball,view,right,up));
+  if(equipment)for(const rod of pose.apparatus?.rods??[])if(rod.palmOcclusion)
+   parts.push(...gripTube("apparatus-"+rod.id,[rod.a,rod.b],rod.radius??.012,view,right,up,wrappedPalms,MUTED));
+  if(equipment) for(const bell of pose.kettlebells??[]) parts.push(...kettlebellPaths(bell,view,right,up,wrappedPalms));
+  for(const bell of pose.kettlebells??[])if(bell.legDepth)orderPassingBell(pose,bell,parts,view);
   if(pose.occlusion) parts=refineSurfaceDepth(pose,parts);
   if(pose.supportOcclusion) parts=refineContactOcclusion(pose,parts);
   if(pose.anatomy?.surfaceArms) {

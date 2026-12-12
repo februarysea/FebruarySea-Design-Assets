@@ -56,3 +56,32 @@ export function attachRope(pose: StudyPose, anchor: Vec3, branchLength = .34): v
   pose.apparatus = { ...pose.apparatus, cables: [...pose.apparatus?.cables ?? [], { id: "main-cable", a: anchor, b: socket }, ...SIDES.map(([side], i) => ({ id: `${side}-rope`, a: socket, b: palms[i] }))] };
   for (const [index, [side]] of SIDES.entries()) (pose.handholds ??= {})[side] = { center: palms[index], axis: unit(sub(socket, palms[index])), grip: "neutral" };
 }
+
+/** Swivel about a fixed axle centre clear of the upright. The outgoing cable
+ * lies in the wheel plane and starts on the tangent facing the attachment. */
+export function routeStation(pose: StudyPose): StudyPose {
+  const apparatus = pose.apparatus!;
+  const rods = [...apparatus.rods!], rollers = [...apparatus.rollers!];
+  for (const wheel of apparatus.rollers!) {
+    if (!wheel.id.endsWith("-pulley")) continue;
+    const column = wheel.center, cable = apparatus.cables!.find(line => line.a === column);
+    if (!cable) throw new Error("No load line for " + wheel.id);
+    const center = add(column, mul(unit(v(-column.x, 0, -column.z)), .11));
+    const offset = sub(cable.b, center), pull = unit(offset), axis = unit(cross(pull, Y));
+    const ratio = wheel.radius / length(offset), facing = column.y < 1 ? 1 : -1;
+    const normal = add(mul(pull, ratio), mul(unit(cross(axis, pull)), facing * Math.sqrt(1 - ratio ** 2)));
+    cable.a = add(center, mul(normal, wheel.radius));
+    wheel.center = center;
+    wheel.axis = axis;
+    const mount = add(center, mul(Y, -.070 * facing));
+    rods.push(rod(wheel.id + "-bracket", { ...column, y: mount.y }, mount, .011));
+    rollers.push(roller(wheel.id + "-axle", center, .09, .009, axis));
+    for (const [side, sign] of SIDES) {
+      const across = mul(axis, .039 * sign), corner = add(mount, across);
+      rods.push(rod(wheel.id + "-" + side + "-fork", mount, corner, .008),
+        rod(wheel.id + "-" + side + "-bearing", corner, add(center, across), .008));
+    }
+  }
+  pose.apparatus = { ...apparatus, rods, rollers };
+  return pose;
+}

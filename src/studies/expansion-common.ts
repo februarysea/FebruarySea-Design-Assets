@@ -13,7 +13,7 @@ export const stages = (start: string, moving: string, top: string, turn = .44) =
   { phase: 0, label: start }, { phase: turn / 2, label: moving },
   { phase: turn, label: top }, { phase: (1 + turn) / 2, label: "受控还原" },
 ];
-/** New studies use the existing H2 bone lengths; accepted studies stay untouched. */
+/** Use consistent H2 bone lengths across studies. */
 export function body(hips: Vec3, up: Vec3, ankles: readonly [Vec3, Vec3], kneePole = Z): StudyPose["joints"] {
   const shoulders = add(hips, mul(up, BODY.torso));
   const result = { head: add(shoulders, mul(up, .235)), neck: add(shoulders, mul(up, .115)) } as Record<JointName, Vec3>;

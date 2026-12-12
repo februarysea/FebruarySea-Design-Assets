@@ -1,7 +1,8 @@
+import { groundedReviewMotion } from './review-fixes360-common.js';
 import { add, bendJoint, BODY, cross, mul, sub, unit, v } from "./rig.js";
 import type { StudyPose } from "./rig.js";
 import { benchPose, body, cycle, SIDES, stages, study, X, Y, Z } from "./expansion-common.js";
-import { grip, middle, pad, rod, roller, stackPlates, tower } from "./machine-common.js";
+import { grip, middle, pad, plantSeatedFeet, pressGrip, rod, roller, seated, stackPlates, tower } from "./machine-common.js";
 
 /** This family depicts vertical guides, including collars attached to the moving shaft. */
 function smithFrame(pose: StudyPose, height: number, range: readonly [number, number]): StudyPose {
@@ -32,7 +33,7 @@ function smithFrame(pose: StudyPose, height: number, range: readonly [number, nu
   return pose;
 }
 
-export const smithSquatStudy = study("smith-machine-squat", "Smith Machine Squat", "史密斯深蹲", "双脚略在导轨前方，杠放在上背；脚掌固定，随垂直导轨下蹲和站起", phase => {
+export const smithSquatStudy = groundedReviewMotion(study("smith-machine-squat", "Smith Machine Squat", "史密斯深蹲", "双脚略在导轨前方，杠放在上背；脚掌固定，随垂直导轨下蹲和站起", phase => {
   const a = cycle(phase), lean = .10 + .22 * a, up = v(0, Math.cos(lean), Math.sin(lean)), front = unit(cross(X, up));
   const hips = v(0, .915 - .49 * a, .03 - (.49 + .035) * up.z + .080624 * front.z);
   const joints = body(hips, up, [v(-.20, .07, .13), v(.20, .07, .13)]);
@@ -50,7 +51,7 @@ export const smithSquatStudy = study("smith-machine-squat", "Smith Machine Squat
   const top = .915 + .525 * Math.cos(.10) + .080624 * Math.sin(.10);
   const bottom = .425 + .525 * Math.cos(.32) + .080624 * Math.sin(.32);
   return smithFrame(pose, 1.94, [bottom, top]);
-}, stages("站稳上背承杠", "沿轨下蹲", "蹲至舒适深度"), 4100);
+}, stages("站稳上背承杠", "沿轨下蹲", "蹲至舒适深度"), 4100));
 
 function smithBench(phase: number, incline: boolean): StudyPose {
   const pose = benchPose(incline ? Math.PI / 6 : 0), j = pose.joints, a = cycle(phase);
@@ -77,7 +78,21 @@ function smithBench(phase: number, incline: boolean): StudyPose {
   pose.localOcclusion = { chestBar: true };
   return smithFrame(pose, 1.70, [low.y, topY]);
 }
-export const smithBenchStudy = study("smith-machine-bench-press", "Smith Machine Bench Press", "史密斯平板卧推", "头背臀贴凳，最低点杠杆接触胸部表面；双手沿垂直导轨推起", p => smithBench(p, false), stages("杠杆触胸", "垂直推起", "肘近伸直"), 3900);
-export const smithInclineStudy = study("smith-machine-incline-press", "Smith Machine Incline Press", "史密斯上斜卧推", "上斜凳固定头背，杠在上胸处触胸，再沿垂直导轨推起", p => smithBench(p, true), stages("上胸触杠", "向上推起", "手臂伸展"), 3900);
+export const smithBenchStudy = groundedReviewMotion(study("smith-machine-bench-press", "Smith Machine Bench Press", "史密斯平板卧推", "头背臀贴凳，最低点杠杆接触胸部表面；双手沿垂直导轨推起", p => smithBench(p, false), stages("杠杆触胸", "垂直推起", "肘近伸直"), 3900));
+export const smithInclineStudy = groundedReviewMotion(study("smith-machine-incline-press", "Smith Machine Incline Press", "史密斯上斜卧推", "上斜凳固定头背，杠在上胸处触胸，再沿垂直导轨推起", p => smithBench(p, true), stages("上胸触杠", "向上推起", "手臂伸展"), 3900));
 
-export const smithMachineStudies = [smithSquatStudy, smithBenchStudy, smithInclineStudy] as const;
+export const smithShoulderStudy = study("smith-machine-shoulder-press", "Smith Machine Shoulder Press", "史密斯坐姿推肩", "靠背支撑躯干，杠始终在面部前方，从肩前向头顶推起", phase => {
+  const pose = seated(.61, -.04), shoulders = middle(pose.joints.leftShoulder, pose.joints.rightShoulder), a = cycle(phase);
+  plantSeatedFeet(pose);
+  const z = .10, halfGrip = .36, topY = shoulders.y + Math.sqrt(.635 ** 2 - .16 ** 2 - (z - shoulders.z) ** 2);
+  const center = v(0, shoulders.y + .035 + (topY - shoulders.y - .035) * a, z);
+  pose.bar = { center, halfLength: .84, plateRadius: .13, support: "hands", grip: "pronated", depthPolicy: "physical" };
+  for (const [side, sign] of SIDES) {
+    pressGrip(pose, side, add(center, v(sign * halfGrip, 0, 0)), X, v(sign * .85, -.8, -.12));
+    (pose.grips ??= {})[side] = pose.handholds![side]!.center;
+  }
+  pose.camera = { yaw: 40, pitch: 11, viewBox: "-30 30 415 325" };
+  return smithFrame(pose, 1.97, [shoulders.y + .035, topY]);
+}, stages("肩前握杠", "沿轨上推", "头顶伸展"), 3900);
+
+export const smithMachineStudies = [smithSquatStudy, smithBenchStudy, smithInclineStudy, smithShoulderStudy] as const;

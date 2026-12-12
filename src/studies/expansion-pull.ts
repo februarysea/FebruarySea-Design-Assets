@@ -1,3 +1,4 @@
+import { groundedReviewMotion } from './review-fixes360-common.js';
 import { add, bendJoint, BODY, cross, dot, mul, sub, unit, v } from "./rig.js";
 import type { StudyPose, Vec3 } from "./rig.js";
 import { arm, benchPose, body, cycle, dumbbell, hold, pairWeights, seat, SIDES, stages, standing, study, X, Z } from "./expansion-common.js";
@@ -23,7 +24,7 @@ function curl(pose: StudyPose, phase: number): StudyPose {
   }
   return supinatedWeights(pose);
 }
-export const dumbbellCurlStudy = study("dumbbell-curl", "Dumbbell Curl", "哑铃弯举", "掌心从斜向前自然旋至向上，肘在体侧小幅随动，受控弯举并下放", phase => {
+export const dumbbellCurlStudy = groundedReviewMotion(study("dumbbell-curl", "Dumbbell Curl", "哑铃弯举", "掌心从斜向前自然旋至向上，肘在体侧小幅随动，受控弯举并下放", phase => {
   const a = cycle(phase), joints = standing(), pose: StudyPose = { joints, camera: { yaw: 48, pitch: 9 }, localOcclusion: { handheld: true, elbows: true } };
   for (const [side, sign] of SIDES) {
     const upperZ = .06 + .025 * a;
@@ -42,13 +43,13 @@ export const dumbbellCurlStudy = study("dumbbell-curl", "Dumbbell Curl", "哑铃
     weighted.dumbbells = weighted.dumbbells!.map(d => d.id === side ? { ...d, axis: hand.axis } : d);
   }
   return weighted;
-}, stages("自然悬垂", "旋掌屈肘", "掌心向上收缩"), 3900);
+}, stages("自然悬垂", "旋掌屈肘", "掌心向上收缩"), 3900));
 export const inclineDumbbellCurlStudy = study("incline-dumbbell-curl", "Incline Dumbbell Curl", "上斜哑铃弯举", "60°斜凳支撑背部，双臂自然悬垂，上臂稳定地完成反握弯举", p => {
   const pose = benchPose(Math.PI / 3); pose.camera = { yaw: 58, pitch: 10, viewBox: "25 65 310 280" };
   return curl(pose, p);
 }, stages("斜凳悬垂", "屈肘提起", "顶端收缩"));
 
-export const concentrationCurlStudy = study("concentration-curl", "Concentration Curl", "集中弯举", "坐姿前倾，右上臂靠住右大腿内侧，单臂弯举且肘位稳定", phase => {
+export const concentrationCurlStudy = groundedReviewMotion(study("concentration-curl", "Concentration Curl", "集中弯举", "坐姿前倾，右上臂靠住右大腿内侧，单臂弯举且肘位稳定", phase => {
   const theta = .16 + 2.21 * cycle(phase), joints = body(v(0, .565, 0), v(0, .51, Math.sqrt(1 - .51 ** 2)), [v(-.40, .07, .40), v(.40, .07, .40)], v(0, 1, 1));
   const dx = .10 - joints.rightShoulder.x, dz = .30 - joints.rightShoulder.z;
   // Place the distal upper arm against the inner thigh, not above the kneecap.
@@ -57,7 +58,7 @@ export const concentrationCurlStudy = study("concentration-curl", "Concentration
   joints.rightWrist = add(elbow, v(0, -BODY.forearm * Math.cos(theta), BODY.forearm * Math.sin(theta)));
   arm(joints, "left", v(-.31, .53, .36), v(-1, 0, .4));
   return supinatedWeights({ joints, apparatus: seat(.46), shorts: { hipFlexion: true }, localOcclusion: { handheld: true }, handContacts: { left: { center: v(-.32, .515, .395), forward: Z, normal: v(0, 1, 0) } }, camera: { yaw: 36, pitch: 12, viewBox: "35 140 290 205" } }, true);
-}, stages("大腿内侧支撑", "单臂屈肘", "顶端收缩"));
+}, stages("大腿内侧支撑", "单臂屈肘", "顶端收缩")));
 
 export const bentOverDumbbellReverseFlyStudy = study("bent-over-dumbbell-reverse-fly", "Bent-over Dumbbell Reverse Fly", "俯身哑铃反向飞鸟", "髋铰链俯身，肘角微屈并保持稳定，双臂向两侧展开", phase => {
   const joints = standing(.83, 1.20, -.20), theta = .10 + 1.24 * cycle(phase);
@@ -112,11 +113,11 @@ export const straightArmPulldownStudy = study("straight-arm-pulldown", "Straight
   return { joints, handholds: hands, apparatus: frame, shorts: { hipFlexion: true }, camera: { yaw: 61, pitch: 8, viewBox: "-45 15 375 335" } };
 }, stages("高位伸臂", "肩部下拉", "大腿前方"));
 
-export const barbellUprightRowStudy = study("barbell-upright-row", "Barbell Upright Row", "杠铃直立划船", "正握沿身体前方上拉，肘带动且高于手，控制在下胸附近", phase => {
+export const barbellUprightRowStudy = groundedReviewMotion(study("barbell-upright-row", "Barbell Upright Row", "杠铃直立划船", "正握沿身体前方上拉，肘带动且高于手，控制在下胸附近", phase => {
   const joints = standing(), a = cycle(phase), center = v(0, .88 + .335 * a, .19);
   for (const [side, sign] of SIDES) arm(joints, side, v(sign * .29, center.y, center.z), v(sign, .75, -.15));
   return { joints, localOcclusion: { elbows: true }, bar: { center, halfLength: .84, plateRadius: .12, support: "hands", depthPolicy: "physical" }, camera: { yaw: 38, pitch: 10 } };
-}, stages("大腿前起始", "肘部带动", "下胸高度"));
+}, stages("大腿前起始", "肘部带动", "下胸高度")));
 
 export const dumbbellShrugStudy = study("dumbbell-shrug", "Dumbbell Shrug", "哑铃耸肩", "双臂自然伸直，肩部垂直上提再受控落下，不绕肩或屈肘", phase => {
   const joints = standing(), lift = .045 * cycle(phase), torsoShoulders = v(0, joints.rightShoulder.y, joints.rightShoulder.z);

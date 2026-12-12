@@ -42,7 +42,7 @@ export function refineSurfaceDepth(pose: StudyPose, original: StudyPath[]): Stud
     const shoe = byId.get(`${side}-shoe`);
     if (shoe) shift([`${side}-shoe`, `${side}-sole`, `${side}-laces`], pose.localOcclusion?.rollers || pose.surfaceFeet ? Math.max(...shoeGeometry(pose, side).points.map(depth)) - .012 : Math.max(shoe.depth, legDepth + .004), `${side}-shoe`);
     const hand = byId.get(`${side}-hand`);
-    if (hand) {
+    if (hand && !pose.wraps?.[side]) {
       const contact = pose.handholds?.[side]?.center ?? pose.handContacts?.[side]?.center ?? pose.grips?.[side] ?? wrist;
       // Join to the same wrist cylinder; never borrow the head or opposite arm.
       const handDepth = Math.max(depth(contact) + .045, forearm + .002);
@@ -91,7 +91,7 @@ export function refineSurfaceDepth(pose: StudyPose, original: StudyPath[]): Stud
     }
     shift([`${side}-forearm`, `${side}-forearm-outline`, `${side}-forearm-tendon`], target, `${side}-forearm`);
     const hand = byId.get(`${side}-hand`);
-    if (hand) shift(parts.filter(part => part.id.startsWith(`${side}-`) && /-(?:hand|thumb|grip|finger-\d|wrist-crease)$/.test(part.id)).map(part => part.id), Math.max(hand.depth, target + .002), `${side}-hand`);
+    if (hand && !pose.wraps?.[side]) shift(parts.filter(part => part.id.startsWith(`${side}-`) && /-(?:hand|thumb|grip|finger-\d|wrist-crease)$/.test(part.id)).map(part => part.id), Math.max(hand.depth, target + .002), `${side}-hand`);
   }
   const aheadOfLegAt = (point: Vec3, side: "left" | "right"): boolean => {
     for (const [a, b] of [[j[`${side}Ankle`], j[`${side}Knee`]], [j[`${side}Knee`], j[`${side}Hip`]]] as const) {
@@ -116,7 +116,7 @@ export function refineSurfaceDepth(pose: StudyPose, original: StudyPath[]): Stud
     }
     for (const side of ["left", "right"] as const) {
       const hand = byId.get(`${side}-hand`), wrist = j[`${side}Wrist`];
-      if (!hand) continue;
+      if (!hand || pose.wraps?.[side]) continue;
       let target = hand.depth;
       for (const mask of masks) if (aheadOfLegAt(wrist, side) && intersects(hand, mask)) target = Math.max(target, mask.depth + .012);
       shift(parts.filter(part => part.id.startsWith(`${side}-`) && /-(?:hand|thumb|grip|finger-\d|wrist-crease)$/.test(part.id)).map(part => part.id), target, `${side}-hand`);

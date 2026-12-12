@@ -1,3 +1,4 @@
+import { groundedReviewMotion } from './review-fixes360-common.js';
 import { add, bendJoint, blend, BODY, dot, mul, sub, unit, v } from "./rig.js";
 import type { StudyPose, Vec3 } from "./rig.js";
 import { arm, body, cycle, dumbbell, hold, pairWeights, seat, SIDES, stages, standing, study, Z } from "./expansion-common.js";
@@ -60,17 +61,17 @@ export const forwardLungeStudy = study("forward-lunge", "Forward Lunge", "前跨
   return { joints, feet: "air", footPitch: { left: rearPitch, right: pitch }, shorts: { hipFlexion: true }, groundContacts: [v(-.14, 0, 0), v(.14, 0, .65)], camera: { yaw: 68, pitch: 10, viewBox: "-20 40 370 310" } };
 }, [{ phase: 0, label: "并腿站位" }, { phase: .12, label: "向前跨步" }, { phase: .49, label: "弓步下沉" }, { phase: .73, label: "前脚蹬回" }, { phase: .9, label: "收腿回位" }], 4600);
 
-export const dumbbellRomanianDeadliftStudy = study("dumbbell-romanian-deadlift", "Dumbbell Romanian Deadlift", "哑铃罗马尼亚硬拉", "双脚固定，膝微屈，髋后移时哑铃沿腿侧下行，再伸髋站起", phase => {
+export const dumbbellRomanianDeadliftStudy = groundedReviewMotion(study("dumbbell-romanian-deadlift", "Dumbbell Romanian Deadlift", "哑铃罗马尼亚硬拉", "双脚固定，膝微屈，髋后移时哑铃沿腿侧下行，再伸髋站起", phase => {
   const a = cycle(phase), joints = standing(.925 - .15 * a, .05 + 1.10 * a, -.31 * a);
   for (const [side, sign] of SIDES) {
     const e = add(joints[`${side}Shoulder`], v(sign * .13, -Math.sqrt(BODY.upperArm ** 2 - .13 ** 2 - .035 ** 2), .035));
     joints[`${side}Elbow`] = e; joints[`${side}Wrist`] = add(e, v(0, -BODY.forearm, 0));
   }
   return pairWeights({ joints, shorts: { hipFlexion: true, anchoredWaist: true, continuousYoke: true }, localOcclusion: { hips: true }, camera: { yaw: 62, pitch: 10 } }, Z, .085);
-}, stages("站姿持铃", "髋向后移", "小腿附近"), 4100);
+}, stages("站姿持铃", "髋向后移", "小腿附近"), 4100));
 
 export const singleLegRomanianDeadliftStudy = study("single-leg-romanian-deadlift", "Single-leg Romanian Deadlift", "单腿罗马尼亚硬拉", "左腿支撑、右手持铃，躯干前倾与右腿后伸同步，再回到平衡站姿", phase => {
-  const a = cycle(phase), theta = .07 + 1.17 * a, hip = v(-.07 * a, .92 - .15 * a, -.08 * a);
+  const a = cycle(phase), theta = .07 + 1.17 * a, hip = v(-.170, .92 - .15 * a, -.08 * a);
   const legAngle = .32 + .92 * a;
   const rightHip = add(hip, v(.1, 0, 0)), knee = add(rightHip, v(0, -BODY.thigh * Math.cos(legAngle), -BODY.thigh * Math.sin(legAngle)));
   const rear = add(knee, v(0, -BODY.shin * Math.cos(legAngle - .10), -BODY.shin * Math.sin(legAngle - .10)));

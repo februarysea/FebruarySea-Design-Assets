@@ -114,6 +114,31 @@ export function refineContactOcclusion(pose: StudyPose, parts: StudyPath[]): Stu
         if (planes.some(([origin,n]) => dot(n,towardCamera)>1e-8 && armPlaneMinimum(start,end,stops,radii,origin,n)>=0)) occluders.push(...body(`${side}-${segment}`));
       }
     }
+
+    // A hand touching a finite front face cuts only its own skin and ink out
+    // of that pad. No change applies to pads without this explicit opt-in.
+    if (pad.handSupport && dot(normal,towardCamera)>0) for (const side of ['left','right'] as const) {
+      const hand=pose.handContacts?.[side];if(!hand)continue;
+      const n=unit(hand.normal),f=unit(hand.forward),l=unit(cross(n,f)),at=(x:number,y:number,z:number)=>add(hand.center,add(mul(l,x),add(mul(f,y),mul(n,z))));
+      const shell=[[-.033,-.044],[-.041,.005],[-.032,.053],[-.026,.075],[.026,.075],[.035,.025],[.034,-.035]].flatMap(([x,y])=>[at(x,y,-.014),at(x,y,.014)]);
+      const j=pose.joints,reach=unit(sub(j[`${side}Wrist`],j[`${side}Elbow`])),start=add(j[`${side}Wrist`],mul(reach,-.016)),sign=side==='left'?1:-1;
+      shell.push(add(start,mul(l,-.024)),add(start,mul(l,.024)),...[[sign*.030,-.022,.009],[sign*.058,.006,.003],[sign*.050,.029,-.002]].map(([x,y,z])=>at(x,y,z)));
+      const distances=shell.map(q=>dot(sub(q,pad.center),normal)),offset=sub(hand.center,pad.center);
+      if(Math.min(...distances)<-1e-7 || Math.min(...distances)>.003 || Math.abs(dot(offset,unit(pad.axis)))>=pad.length/2 || Math.abs(dot(offset,unit(pad.across??v(1,0,0))))>=pad.width/2)continue;
+      occluders.push(...body(`${side}-hand`));
+      for(const id of [`${side}-hand`,`${side}-thumb`]){
+        const ink=byId.get(id);if(!ink)continue;
+        for(const line of flattenPath(ink.d)){
+          const radius=ink.width/2+.03;
+          for(const p of line)occluders.push(polygon(Array.from({length:8},(_,k)=>({x:p.x+radius*Math.cos(k*Math.PI/4),y:p.y+radius*Math.sin(k*Math.PI/4)}))));
+          for(let i=1;i<line.length;i++){
+            const a=line[i-1],b=line[i],length=Math.hypot(b.x-a.x,b.y-a.y);if(length<1e-8)continue;
+            const x=-(b.y-a.y)/length*radius,y=(b.x-a.x)/length*radius;
+            occluders.push(polygon([{x:a.x+x,y:a.y+y},{x:b.x+x,y:b.y+y},{x:b.x-x,y:b.y-y},{x:a.x-x,y:a.y-y}]));
+          }
+        }
+      }
+    }
     if (pad.normal && dot(normal, towardCamera) > 0) for (const side of ["left", "right"] as const) {
       const shoe = shoeGeometry(pose, side), distances = shoe.points.map(p => dot(sub(p, pad.center), normal));
       const along = unit(pad.axis), across = pad.across ? unit(pad.across) : v(1, 0, 0);

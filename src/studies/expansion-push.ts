@@ -1,6 +1,8 @@
+import { groundedReviewMotion } from './review-fixes360-common.js';
 import { add, blend, BODY, cross, mul, sub, unit, v } from "./rig.js";
 import type { StudyPose, Vec3 } from "./rig.js";
 import { arm, benchPose, cycle, dumbbell, neutralPairWeights, pairWeights, SIDES, stages, standing, study } from "./expansion-common.js";
+import { pressGrip } from "./machine-common.js";
 
 function press(phase: number, floor = false): StudyPose {
   const a = cycle(phase), pose = benchPose(0, floor);
@@ -15,28 +17,31 @@ function press(phase: number, floor = false): StudyPose {
 export const dumbbellBenchPressStudy = study("dumbbell-bench-press", "Dumbbell Bench Press", "平板哑铃卧推", "平凳支撑肩背，两只哑铃从胸侧上推并自然靠拢", p => press(p), stages("胸侧起始", "上推内收", "伸臂顶端"));
 export const dumbbellFloorPressStudy = study("dumbbell-floor-press", "Dumbbell Floor Press", "哑铃地板卧推", "屈膝仰卧，地面限制上臂下放幅度，双脚保持支撑", p => press(p, true), stages("地面限位", "推离地面", "伸臂顶端"));
 
-function closeGripBarPress(phase: number): StudyPose {
-  const a = cycle(phase), pose = benchPose(0), sh = pose.joints.rightShoulder;
-  const width = .225;
+function barPress(phase: number, incline: boolean): StudyPose {
+  const a = cycle(phase), pose = benchPose(incline ? Math.PI / 6 : 0), sh = pose.joints.rightShoulder;
+  const width = incline ? .36 : .225;
   const hip = blend(pose.joints.leftHip, pose.joints.rightHip, .5);
   const up = unit(sub(blend(pose.joints.leftShoulder, sh, .5), hip));
   const normal = unit(cross(v(1, 0, 0), up));
   // The shaft rests on the actual chest section, including its 11 mm radius.
-  const chestT = .78;
+  const chestT = incline ? .85 : .78;
   const chestDepth = .125 - Math.max(0, chestT - .78) / .18 * .025;
   const low = add(add(hip, mul(up, BODY.torso * chestT)), mul(normal, chestDepth + .011));
   const center = blend(low, v(0, sh.y + .615, sh.z), a);
   for (const [side, sign] of SIDES) {
     const grip = v(sign * width, center.y, center.z);
-    arm(pose.joints, side, add(grip, v(0, -.05, 0)), v(sign * .16, -.2, 1));
+    if (incline) pressGrip(pose, side, grip, v(1, 0, 0), v(sign, -.15, .25));
+    else arm(pose.joints, side, add(grip, v(0, -.05, 0)), v(sign * .16, -.2, 1));
   }
   pose.bar = { center, halfLength: .86, plateRadius: .135, support: "hands", depthPolicy: "physical" };
   pose.grips = { left: v(-width, center.y, center.z), right: v(width, center.y, center.z) };
+  if (incline) pose.localOcclusion = { chestBar: true, elbows: true };
   return pose;
 }
-export const closeGripBenchPressStudy = study("close-grip-bench-press", "Close-grip Bench Press", "窄握卧推", "握距略宽于肩，肘靠近躯干，杠铃沿胸部上方受控移动", p => closeGripBarPress(p), stages("窄握胸前", "伸肘上推", "伸臂顶端"));
+export const inclineBarbellBenchPressStudy = groundedReviewMotion(study("incline-barbell-bench-press", "Incline Barbell Bench Press", "上斜杠铃卧推", "30°上斜凳支撑肩背，杠铃从上胸附近推向肩部上方", p => barPress(p, true), stages("上胸起始", "向上推举", "伸臂顶端")));
+export const closeGripBenchPressStudy = study("close-grip-bench-press", "Close-grip Bench Press", "窄握卧推", "握距略宽于肩，肘靠近躯干，杠铃沿胸部上方受控移动", p => barPress(p, false), stages("窄握胸前", "伸肘上推", "伸臂顶端"));
 
-export const dumbbellFlyStudy = study("dumbbell-fly", "Dumbbell Fly", "哑铃飞鸟", "肘角保持微屈，双臂沿宽弧展开，再合拢至胸部上方", phase => {
+export const dumbbellFlyStudy = groundedReviewMotion(study("dumbbell-fly", "Dumbbell Fly", "哑铃飞鸟", "肘角保持微屈，双臂沿宽弧展开，再合拢至胸部上方", phase => {
   const a = cycle(phase), pose = benchPose(), theta = .17 + 1.29 * a;
   for (const [side, sign] of SIDES) {
     const sh = pose.joints[`${side}Shoulder`];
@@ -48,7 +53,7 @@ export const dumbbellFlyStudy = study("dumbbell-fly", "Dumbbell Fly", "哑铃飞
   }
   pose.camera = { yaw: 32, pitch: 23, viewBox: "-10 75 380 280" };
   return neutralPairWeights(pose);
-}, stages("胸上合拢", "弧线展开", "胸侧伸展"), 4200);
+}, stages("胸上合拢", "弧线展开", "胸侧伸展"), 4200));
 
 /** Both palms support the upper plate of one vertical dumbbell. */
 export function cupWeight(pose: StudyPose, wristCenter: Vec3): StudyPose {
@@ -82,7 +87,7 @@ export const overheadDumbbellTricepsExtensionStudy = study("overhead-dumbbell-tr
   return cupWeight({ joints, camera: { yaw: 110, pitch: 8, viewBox: "35 15 290 330" } }, v(0, wrist.y, wrist.z));
 }, stages("屈肘头后", "伸肘上举", "头顶伸臂"));
 
-export const lyingDumbbellTricepsExtensionStudy = study("lying-dumbbell-triceps-extension", "Lying Dumbbell Triceps Extension", "仰卧哑铃臂屈伸", "上臂保持近竖直，前臂折向耳侧，再伸肘回到上方", phase => {
+export const lyingDumbbellTricepsExtensionStudy = groundedReviewMotion(study("lying-dumbbell-triceps-extension", "Lying Dumbbell Triceps Extension", "仰卧哑铃臂屈伸", "上臂保持近竖直，前臂折向耳侧，再伸肘回到上方", phase => {
   const pose = benchPose(), theta = 1.80 - 1.69 * cycle(phase);
   for (const [side, sign] of SIDES) {
     const elbow = add(pose.joints[`${side}Shoulder`], v(sign * .035, Math.sqrt(BODY.upperArm ** 2 - .035 ** 2 - .03 ** 2), -.03));
@@ -90,6 +95,6 @@ export const lyingDumbbellTricepsExtensionStudy = study("lying-dumbbell-triceps-
     pose.joints[`${side}Wrist`] = add(elbow, v(0, BODY.forearm * Math.cos(theta), -BODY.forearm * Math.sin(theta)));
   }
   return neutralPairWeights(pose);
-}, stages("屈肘耳侧", "伸肘上举", "伸臂顶端"));
+}, stages("屈肘耳侧", "伸肘上举", "伸臂顶端")));
 
-export const pushExpansionStudies = [dumbbellBenchPressStudy, dumbbellFlyStudy, dumbbellPulloverStudy, closeGripBenchPressStudy, dumbbellFloorPressStudy, overheadDumbbellTricepsExtensionStudy, lyingDumbbellTricepsExtensionStudy] as const;
+export const pushExpansionStudies = [dumbbellBenchPressStudy, inclineBarbellBenchPressStudy, dumbbellFlyStudy, dumbbellPulloverStudy, closeGripBenchPressStudy, dumbbellFloorPressStudy, overheadDumbbellTricepsExtensionStudy, lyingDumbbellTricepsExtensionStudy] as const;

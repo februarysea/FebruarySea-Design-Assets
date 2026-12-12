@@ -1,3 +1,4 @@
+import { routeStation } from './cable-common.js';
 import { add, BODY, cross, dot, mul, sub, unit, v } from "./rig.js";
 import type { StudyPose } from "./rig.js";
 import { body, cycle, SIDES, stages, study, X, Y, Z } from "./expansion-common.js";
@@ -29,7 +30,7 @@ function chestFly(phase: number, low: boolean): StudyPose {
     const anchor = v(sign * .95, low ? .15 : 1.57, -.46); cableStation(pose, side, anchor); attachCableHandle(pose, side, anchor, Y, .075);
     cablePalm(pose, side, -sign);
   }
-  pose.camera = { yaw: 30, pitch: 10, viewBox: "-45 10 445 345" }; return pose;
+  pose.camera = { yaw: 30, pitch: 10, viewBox: "-45 10 445 345" }; return routeStation(pose);
 }
 export const standingCableFlyStudy = study("standing-cable-chest-fly", "Standing Cable Chest Fly", "站姿绳索夹胸", "两侧滑轮略高于肩，肘角保持微屈，双手沿弧线向胸前合拢", p => chestFly(p, false), stages("双臂打开", "弧线向内合拢", "双手接近胸前"), 3900);
 export const lowCableFlyStudy = study("low-to-high-cable-fly", "Low-to-high Cable Fly", "低位绳索上斜夹胸", "双手从髋外侧向前上方合拢，保持肘角，低位滑轮始终从下方牵引", p => chestFly(p, true), stages("髋外侧握柄", "向前上方合拢", "把手接近肩高"), 3900);
@@ -38,7 +39,7 @@ export const singleArmCableRowStudy = study("single-arm-cable-row", "Standing Si
   const a = cycle(phase), pose = cableStanding(true), anchor = v(.34, 1.12, 1.05);
   idleArm(pose, "left"); cableStation(pose, "right", anchor);
   pullHandle(pose, "right", v(.30, 1.20 - .12 * a, .63 - .50 * a), anchor, v(.3, -.5, -1));
-  pose.camera = { yaw: 52, pitch: 11, viewBox: "-50 15 440 340" }; return pose;
+  pose.camera = { yaw: 52, pitch: 11, viewBox: "-50 15 440 340" }; return routeStation(pose);
 }, stages("站稳伸臂", "屈肘后拉", "把手靠近下肋"), 3900);
 
 export const kneelingCablePulldownStudy = study("kneeling-single-arm-lat-pulldown", "Kneeling Single-arm Lat Pulldown", "跪姿单臂绳索下拉", "双膝固定地面，高位把手位于头侧；右肘向同侧肋部下降，躯干保持平稳", phase => {
@@ -51,7 +52,7 @@ export const kneelingCablePulldownStudy = study("kneeling-single-arm-lat-pulldow
   }
   idleArm(pose, "left"); const anchor = v(.32, 1.90, .66); cableStation(pose, "high", anchor, 2.0);
   pullHandle(pose, "right", v(.27 + .03 * a + .045 * Math.sin(Math.PI * a), 1.56 - .62 * a, .17 + .12 * a), anchor, v(.12, -1, -.15), Y, .075);
-  cablePalm(pose, "right", -1); return pose;
+  cablePalm(pose, "right", -1); return routeStation(pose);
 }, stages("双膝着地伸臂", "肘向肋部下降", "右肘收至身侧"), 3900);
 
 export const cableLateralRaiseStudy = study("cable-lateral-raise", "Cable Lateral Raise", "绳索侧平举", "右手跨身握住低位把手，保持肘微屈向右侧抬起；绳索从髋前经过", phase => {
@@ -61,7 +62,7 @@ export const cableLateralRaiseStudy = study("cable-lateral-raise", "Cable Latera
   j.rightElbow = add(j.rightShoulder, mul(upper, BODY.upperArm)); j.rightWrist = add(j.rightElbow, mul(lower, BODY.forearm)); idleArm(pose, "left");
   const anchor = v(-.65, .15, .26); cableStation(pose, "low", anchor, 1.72); attachCableHandle(pose, "right", anchor, Z, .075);
   cablePalm(pose, "right", -1);
-  pose.camera = { yaw: 26, pitch: 11, viewBox: "-45 15 430 340" }; return pose;
+  pose.camera = { yaw: 26, pitch: 11, viewBox: "-45 15 430 340" }; return routeStation(pose);
 }, stages("跨身低位握柄", "向外侧抬起", "手臂接近肩高"), 3600);
 
 export const cableReverseFlyStudy = study("cable-reverse-fly", "Cable Reverse Fly", "绳索反向飞鸟", "面对双滑轮并交叉握柄，肘角保持微屈，双手从胸前向两侧打开", phase => {
@@ -72,7 +73,7 @@ export const cableReverseFlyStudy = study("cable-reverse-fly", "Cable Reverse Fl
     j[`${side}Wrist`] = add(j[`${side}Elbow`], mul(unit(v(sign * Math.sin(angle - .30), -sign * .06, Math.cos(angle - .30))), BODY.forearm));
     const anchor = v(-sign * .70, 1.535 - sign * .045, 1.01); cableStation(pose, side, anchor); attachCableHandle(pose, side, anchor);
   }
-  pose.camera = { yaw: 132, pitch: 11, viewBox: "-50 0 450 355" }; return pose;
+  pose.camera = { yaw: 132, pitch: 11, viewBox: "-50 0 450 355" }; return routeStation(pose);
 }, stages("交叉握柄伸臂", "向两侧打开", "肩后侧收紧"), 3900);
 
 export const cableBicepsCurlStudy = study("cable-biceps-curl", "Cable Biceps Curl", "绳索二头弯举", "低位滑轮连接短杆，掌心向上、肘在体侧小幅随动，受控弯举并下放", phase => {
@@ -87,7 +88,7 @@ export const cableBicepsCurlStudy = study("cable-biceps-curl", "Cable Biceps Cur
   const center = { ...pose.handholds!.right!.center, x: 0 }, anchor = v(0, .13, 1.03); cableStation(pose, "low", anchor, 1.80);
   pose.apparatus = { ...pose.apparatus, rods: [...pose.apparatus!.rods!, rod("curl-bar", add(center, v(-.29, 0, 0)), add(center, v(.29, 0, 0)), .013)], cables: [{ id: "curl-cable", a: anchor, b: center }] };
   pose.localOcclusion = { elbows: true };
-  pose.camera = { yaw: 58, pitch: 11, viewBox: "-40 15 435 340" }; return pose;
+  pose.camera = { yaw: 58, pitch: 11, viewBox: "-40 15 435 340" }; return routeStation(pose);
 }, stages("掌心向上握短杆", "屈肘抬杆", "弯举顶端"), 3600);
 
 export const overheadCableExtensionStudy = study("overhead-cable-triceps-extension", "Overhead Cable Triceps Extension", "绳索过顶臂屈伸", "背向高滑轮、分腿站稳，上臂固定在头两侧，双手从头后向前上方伸展", phase => {
@@ -103,7 +104,7 @@ export const overheadCableExtensionStudy = study("overhead-cable-triceps-extensi
     hand.thumb = mul(unit(cross(hand.palmNormal, reach)), sign);
   }
   pose.localOcclusion = { elbows: true, shoulders: true };
-  pose.camera = { yaw: 55, pitch: 10, viewBox: "-40 -15 435 370" }; return pose;
+  pose.camera = { yaw: 55, pitch: 10, viewBox: "-40 -15 435 370" }; return routeStation(pose);
 }, stages("屈肘头后握绳", "伸肘向前上方", "肘部近伸直"), 3700);
 
 export const standingCablePressStudy = study("standing-cable-chest-press", "Standing Cable Chest Press", "站姿绳索推胸", "分腿站稳、固定躯干，双手由胸侧向前推出，肘部明显伸展后受控收回", phase => {
@@ -113,7 +114,7 @@ export const standingCablePressStudy = study("standing-cable-chest-press", "Stan
     pullHandle(pose, side, v(sign * (.34 - .14 * a), 1.22 + .12 * a, .32 + .35 * a), anchor, v(sign * .5, -.5, -.25), X, .075);
     cablePalm(pose, side, 1);
   }
-  pose.camera = { yaw: 32, pitch: 10, viewBox: "-40 10 430 345" }; return pose;
+  pose.camera = { yaw: 32, pitch: 10, viewBox: "-40 10 430 345" }; return routeStation(pose);
 }, stages("胸侧握柄", "向前推并伸肘", "双臂接近伸直"), 3900);
 
 export const upperCableStudies = [standingCableFlyStudy, lowCableFlyStudy, singleArmCableRowStudy, kneelingCablePulldownStudy, cableLateralRaiseStudy, cableReverseFlyStudy, cableBicepsCurlStudy, overheadCableExtensionStudy, standingCablePressStudy] as const;

@@ -20,7 +20,7 @@ export function shoeGeometry(pose: StudyPose, side: "left" | "right") {
   const lift = pose.feet === "air" ? ankle.y - .085 : 0;
   const point = (along: number, lateral: number, height: number) => {
     // Keep the original arithmetic for existing motions, so opting into ankle
-    // articulation cannot change any already-reviewed flat-foot illustration.
+    // articulation cannot change any existing flat-foot illustration.
     if (pitch === 0) return add(add(ankle, mul(forward, along)), add(mul(across, lateral), v(0, height + lift - ankle.y, 0)));
     const localY = height - .085;
     return add(add(ankle, mul(forward, along * c - localY * s)), add(mul(across, lateral), v(0, along * s + localY * c, 0)));

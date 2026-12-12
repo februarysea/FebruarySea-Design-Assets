@@ -1,7 +1,7 @@
 {
   "name": "@februarysea/workout-motion",
-  "version": "0.2.0",
-  "description": "Original continuous SVG exercise animations. Framework independent, with no runtime dependencies.",
+  "version": "0.3.0",
+  "description": "500 SVG exercise illustrations with a framework-independent player and static frame renderer.",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
@@ -36,8 +36,6 @@
   "scripts": {
     "build": "tsc && node scripts/export.mjs",
     "check": "tsc --noEmit",
-    "dev": "node scripts/serve.mjs",
-    "build:site": "pnpm build && node scripts/build-site.mjs",
     "prepare": "pnpm build",
     "prepack": "pnpm build"
   },

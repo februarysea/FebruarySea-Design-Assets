@@ -1,9 +1,11 @@
 import { coreStudy as study } from "./core-common.js";
 import { add, mul, v } from "./rig.js";
-import { cycle, SIDES, Y, Z } from "./expansion-common.js";
-import { plankPose } from "./bodyweight-common.js";
+import { cycle, SIDES, stages, X, Y, Z } from "./expansion-common.js";
+import { floorBody, foot, plankPose } from "./bodyweight-common.js";
 import { coreHand, straightLeg, supineCore } from "./core-common.js";
 import { applyTorsoCurve, torsoFrameAt } from "./torso-curve.js";
+import { sagittalLegFloor } from "./floor-contact.js";
+import { grip, rod, roller } from "./machine-common.js";
 
 export const forearmPlank = study("forearm-plank", "Forearm Plank", "前臂平板支撑", "前臂与前脚掌固定支撑，胸廓、骨盆和双腿保持直线。", () => {
   const pose = plankPose(.361), j = pose.joints;
@@ -48,4 +50,23 @@ export const deadBug = study("dead-bug", "Dead Bug", "死虫式", "腰背保持�
   return pose;
 }, [{ phase: 0, label: "手臂上举、屈髋屈膝" }, { phase: .22, label: "左腿与右臂伸展" }, { phase: .5, label: "收回起始位" }, { phase: .72, label: "右腿与左臂伸展" }], 6200);
 
-export const stabilityCoreStudies = [forearmPlank, hollowBodyHold, deadBug] as const;
+export const abWheelRollout = study("ab-wheel-rollout", "Kneeling Ab Wheel Rollout", "跪姿健腹轮", "双膝支撑，双手始终握住轮轴；身体伸展时滚轮向前，保持腰背稳定后收回。", phase => {
+  const a = cycle(phase), thighAngle = .15 + .97 * a, torsoAngle = .98 + .36 * a;
+  const thigh = v(0, Math.cos(thighAngle), Math.sin(thighAngle)), up = v(0, Math.cos(torsoAngle), Math.sin(torsoAngle));
+  const shin = v(0, .21, -Math.sqrt(.425 ** 2 - .21 ** 2));
+  const kneeY = .0001 - sagittalLegFloor(mul(thigh, .445), v(0, 0, 0), shin);
+  const kneeCenter = v(0, kneeY, -.30), pose = floorBody(add(kneeCenter, mul(thigh, .445)), up), j = pose.joints;
+  const reach2 = .305 ** 2 + .335 ** 2 - 2 * .305 * .335 * Math.cos(170 * Math.PI / 180);
+  const rollerZ = j.leftShoulder.z + Math.sqrt(reach2 - (j.leftShoulder.y - .11) ** 2 - .03 ** 2);
+  for (const [side, sign] of SIDES) {
+    const knee = add(kneeCenter, v(sign * .10, 0, 0)); j[`${side}Knee`] = knee;
+    foot(pose, side, add(knee, shin), v(0, -.3, -Math.sqrt(.91)), v(0, Math.sqrt(.91), -.3));
+    grip(pose, side, v(sign * .17, .11, rollerZ), X, v(sign * .3, -.3, .3));
+  }
+  pose.apparatus = { rollers: [roller("ab-wheel", v(0, .11, rollerZ), .10, .11)], rods: [rod("wheel-handle", v(-.25, .11, rollerZ), v(.25, .11, rollerZ), .016)] };
+  pose.groundContacts = [v(-.17, 0, -.30), v(.17, 0, -.30), v(0, 0, rollerZ)];
+  pose.camera = { yaw: 67, pitch: 19, viewBox: "-35 120 435 235" };
+  return pose;
+}, stages("双膝支撑握轮", "滚轮向前伸展", "身体保持稳定长线"), 4700);
+
+export const stabilityCoreStudies = [forearmPlank, hollowBodyHold, deadBug, abWheelRollout] as const;

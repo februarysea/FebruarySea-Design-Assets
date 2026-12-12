@@ -1,7 +1,7 @@
 import { add, bendJoint, BODY, mul, unit, v } from "./rig.js";
 import type { StudyPose } from "./rig.js";
 
-/** The same body as the motion studies, relaxed for silhouette review. */
+/** The same body as the motion studies, in a relaxed standing pose. */
 export function characterPose(): StudyPose {
   const at = (sign: -1 | 1) => {
     const shoulder=v(sign*BODY.shoulderHalf,1.42,0), hip=v(sign*BODY.hipHalf,.93,0);

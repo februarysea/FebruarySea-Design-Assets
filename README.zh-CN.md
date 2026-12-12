@@ -1,206 +1,57 @@
-# FebruarySea Design Assets
+# workout-motion
 
-用于训练记录、健身应用和网站的 SVG 运动动画库。
+[主项目](https://github.com/februarysea/FebruarySea-Design-Assets/tree/main) · [在线资产库](https://jichunhou.me/FebruarySea-Design-Assets/) · [English](README.md)
 
-**[在线演示](https://jichunhou.me/FebruarySea-Design-Assets/)** · [English](README.md) · **简体中文**
+本分支是 FebruarySea 设计资产库的动作绘制引擎，包含 500 个 SVG 动作。H2 接口可在 Node.js 中渲染单帧，或在浏览器中播放动作。它不依赖前端框架，也没有运行时依赖。完整资产库和网站由主分支维护。
 
-- **92 个动作**，覆盖自由重量、器械、绳索、自重与核心训练，共用一致的视觉风格，持续扩充中。
-- **零运行时依赖**，JavaScript API 不绑定框架。
-- **动态与静态输出**：暂停、定位、调速，或将任意姿态渲染为 SVG。
+## 独立构建
 
-| 深蹲 | 卧推 | 硬拉 | 引体向上 |
-| :---: | :---: | :---: | :---: |
-| [![深蹲](site/previews/squat.gif)](https://jichunhou.me/FebruarySea-Design-Assets/?lang=zh&motion=squat) | [![卧推](site/previews/bench-press.gif)](https://jichunhou.me/FebruarySea-Design-Assets/?lang=zh&motion=bench-press) | [![硬拉](site/previews/conventional-deadlift.gif)](https://jichunhou.me/FebruarySea-Design-Assets/?lang=zh&motion=conventional-deadlift) | [![引体向上](site/previews/pull-up.gif)](https://jichunhou.me/FebruarySea-Design-Assets/?lang=zh&motion=pull-up) |
-
-以上为 2 倍速的完整动作循环动画，点击预览可进入交互演示。
-
-## 快速开始
-
-使用 Node.js 20+ 和 pnpm 10.28.2 从源码构建 SVG 资源：
+使用 Node.js 20 或更高版本和 pnpm 10.28.2。只需要动作库时，运行以下命令。
 
 ```sh
-git clone https://github.com/februarysea/FebruarySea-Design-Assets.git
-cd FebruarySea-Design-Assets
+git clone -b workout-motion --single-branch https://github.com/februarysea/FebruarySea-Design-Assets.git workout-motion
+cd workout-motion
 pnpm install --frozen-lockfile
+pnpm check
 pnpm build
 ```
 
-构建后会生成：
+构建后，`dist/` 存放 JavaScript 模块和 TypeScript 类型声明，`assets/<id>.svg` 存放每个动作进度为 20% 时的静态图，`assets/manifest.json` 是动作清单。目录顺序可能变化，请用动作 ID 引用素材。
 
-- `assets/<id>.svg`：92 个动作各自的 SVG 文件，可直接作为图片使用。
-- `assets/manifest.json`：动作 ID、名称、时长与 SVG 文件名。
-- `dist/`：用于渲染和播放的 JavaScript 模块及 TypeScript 类型声明。
+## 渲染单帧
 
-导出的 SVG 是动作进度 `0.2` 处的静态帧；连续动画通过 JavaScript 播放器实现。
-前臂平板支撑和船式空心支撑属于等长静态保持，图稿保持静止。
-
-## 生成指定姿态的 SVG
-
-构建完成后，可以在 Node.js 中调用 `renderSvg`，生成动作任意进度的 SVG。
-将下面的示例保存为仓库根目录下的 `export-frame.mjs`，执行 `node export-frame.mjs`：
+将示例保存为项目根目录下的 `frame.mjs`，执行 `node frame.mjs` 即可得到双脚跳箱的腾空姿势。
 
 ```js
 import { writeFile } from 'node:fs/promises';
-import { renderSvg } from './dist/h2.js';
+import { exerciseIds, getExercise, renderSvg } from './dist/h2.js';
 
-const svg = renderSvg('squat', { phase: 0.5, size: 256, title: '深蹲' });
-await writeFile('squat.svg', svg, 'utf8');
+const id = 'box-jump';
+console.log(exerciseIds.length, getExercise(id).keyframes);
+const svg = renderSvg(id, { phase: 0.225, size: 512, title: '双脚跳箱' });
+await writeFile('box-jump.svg', svg);
 ```
 
-这会生成 `squat.svg`。`phase` 表示动作进度，范围为 `0` 到 `1`；
-`size` 指定 SVG 的像素尺寸。
+`phase` 在 0 到 1 之间，表示一次动作的进度。带 `isometric` 标记的动作保持静止。以包的方式使用时，H2 入口是 `@februarysea/workout-motion/h2`。为兼容旧项目，包根入口保留七个旧版图稿。
 
-## API
+## 播放动作
 
-92 个动作的接口位于 **`/h2` 入口**，构建后对应 `dist/h2.js`。
-包的根入口保留七个旧版图稿；使用当前动作目录时请选 `/h2`。
+将以下 HTML 放在与 `dist/` 同级的位置，通过 HTTP 打开。保留完整的 `dist/` 目录，以便浏览器载入模块。
 
-| 导出 | 用途 |
-| --- | --- |
-| `exerciseIds` | 包含 92 个动作 ID 的只读列表 |
-| `getExercise(id)` | 返回冻结的名称、时长、副标题、可选关键帧和 `isometric` 元数据；未知 ID 返回 `undefined` |
-| `createPlayer(element, id, options?)` | 挂载 SVG 动画并返回控制接口 |
-| `renderSvg(id, options?)` | 返回静态 SVG 字符串，可在 Node 和 SSR 中使用，无需 DOM |
-
-需要在应用中播放动画时，将已挂载的 HTML 元素作为 `host` 传入：
-
-```js
-import { createPlayer } from './dist/h2.js';
-
-const player = createPlayer(host, 'bench-press', { autoplay: false });
+```html
+<div id="motion" style="width:320px;height:320px;background:#151718"></div>
+<button id="play">播放</button>
+<button id="pause">暂停</button>
+<script type="module">
+  import { createPlayer } from './dist/h2.js';
+  const player = createPlayer(document.querySelector('#motion'), 'box-jump', {
+    autoplay: false, title: '双脚跳箱'
+  });
+  document.querySelector('#play').onclick = () => player.play();
+  document.querySelector('#pause').onclick = () => player.pause();
+</script>
 ```
 
-播放器提供 `play()`、`pause()`、`seek(phase)`、`setSpeed(speed)`、`destroy()`，
-以及只读的 `playing` / `progress`。倍速为正数。
-选项包括 `autoplay`、`phase`、`speed`、`title` 和 `onStateChange`。
-可将播放控件绑定到这些方法，并保留可见的暂停按钮。
-播放器尊重系统减少动态偏好，在页面隐藏或容器离屏时暂停；移除容器时调用 `destroy()`。
+使用 `player.seek(0.225)` 定位到指定姿势，使用 `player.setSpeed(0.5)` 半速播放。移除容器前调用 `player.destroy()`。播放器默认遵循系统的减少动态效果设置。
 
-## SVG 样式
-
-内联 SVG 和播放器继承四个 CSS 变量。例如，为带有 `workout-motion` 类名的容器设置浅色主题：
-
-```css
-.workout-motion {
-  width: 320px;
-  max-width: 100%;
-  aspect-ratio: 1;
-  background: var(--figure-paper);
-  --figure-paper: #f4f1e9;
-  --figure-ink: #252720;
-  --figure-detail: #55594d;
-  --figure-muted: #83877a;
-}
-```
-
-`--figure-paper` 用于遮住后方轮廓，应与容器背景保持一致；缩放时保留 SVG 的宽高比例。
-通过 `<img>` 使用外部 SVG 时，请设置 `background: #151718` 以匹配默认底色；它不会继承页面 CSS 变量。
-
-## 动作目录
-
-将以下 ID 传给 `createPlayer`、`renderSvg` 或 `getExercise`。
-
-<details>
-<summary>全部 92 个动作 ID</summary>
-
-| ID | 动作 |
-| --- | --- |
-| `conventional-deadlift` | 传统硬拉 |
-| `sumo-deadlift` | 相扑硬拉 |
-| `low-bar-squat` | 低杠深蹲 |
-| `reverse-lunge` | 后撤弓步蹲 |
-| `glute-bridge` | 臀桥 |
-| `hip-thrust` | 杠铃臀推 |
-| `single-arm-dumbbell-row` | 单臂哑铃划船 |
-| `incline-dumbbell-press` | 上斜哑铃卧推 |
-| `dumbbell-shoulder-press` | 站姿哑铃推举 |
-| `hammer-curl` | 锤式弯举 |
-| `lateral-raise` | 哑铃侧平举 |
-| `seated-cable-row` | 坐姿绳索划船 |
-| `lat-pulldown` | 高位下拉 |
-| `triceps-pushdown` | 绳索三头下压 |
-| `dip` | 双杠臂屈伸 |
-| `bent-over-row` | 俯身杠铃划船 |
-| `barbell-curl` | 杠铃弯举 |
-| `front-squat` | 杠铃前蹲 |
-| `bench-press` | 卧推 |
-| `squat` | 杠铃后蹲 |
-| `overhead-press` | 杠铃推举 |
-| `romanian-deadlift` | 罗马尼亚硬拉 |
-| `pull-up` | 引体向上 |
-| `landmine-press` | 单手地雷杆换步推举 |
-| `hang-clean` | 悬垂翻 |
-| `power-clean` | 高翻 |
-| `box-jump` | 双脚跳箱 |
-| `depth-box-jump` | 落下反弹跳箱 |
-| `lateral-box-jump` | 侧向跳箱 |
-| `dumbbell-bench-press` | 平板哑铃卧推 |
-| `dumbbell-fly` | 哑铃飞鸟 |
-| `dumbbell-pullover` | 哑铃仰卧上拉 |
-| `close-grip-bench-press` | 窄握卧推 |
-| `dumbbell-floor-press` | 哑铃地板卧推 |
-| `overhead-dumbbell-triceps-extension` | 双手哑铃颈后臂屈伸 |
-| `lying-dumbbell-triceps-extension` | 仰卧哑铃臂屈伸 |
-| `dumbbell-curl` | 哑铃弯举 |
-| `concentration-curl` | 集中弯举 |
-| `incline-dumbbell-curl` | 上斜哑铃弯举 |
-| `bent-over-dumbbell-reverse-fly` | 俯身哑铃反向飞鸟 |
-| `cable-face-pull` | 绳索面拉 |
-| `straight-arm-pulldown` | 直臂下拉 |
-| `barbell-upright-row` | 杠铃直立划船 |
-| `dumbbell-shrug` | 哑铃耸肩 |
-| `goblet-squat` | 杯式深蹲 |
-| `bulgarian-split-squat` | 保加利亚分腿蹲 |
-| `forward-lunge` | 前跨弓步蹲 |
-| `dumbbell-romanian-deadlift` | 哑铃罗马尼亚硬拉 |
-| `single-leg-romanian-deadlift` | 单腿罗马尼亚硬拉 |
-| `step-up` | 上台阶 |
-| `standing-calf-raise` | 站姿提踵 |
-| `seated-calf-raise` | 坐姿提踵 |
-| `leg-press` | 45°腿举 |
-| `seated-leg-extension` | 坐姿腿屈伸 |
-| `hip-abduction-machine` | 器械髋外展 |
-| `hip-adduction-machine` | 器械髋内收 |
-| `pec-deck` | 蝴蝶机夹胸 |
-| `shoulder-press-machine` | 器械推肩 |
-| `chest-supported-row-machine` | 器械胸托划船 |
-| `reverse-pec-deck` | 反向蝴蝶机飞鸟 |
-| `assisted-pull-up` | 器械辅助引体 |
-| `smith-machine-squat` | 史密斯深蹲 |
-| `smith-machine-bench-press` | 史密斯平板卧推 |
-| `smith-machine-incline-press` | 史密斯上斜卧推 |
-| `prone-leg-curl` | 俯卧腿弯举 |
-| `standing-leg-curl-machine` | 站姿单腿弯举 |
-| `machine-calf-raise` | 器械站姿提踵 |
-| `triceps-extension-machine` | 器械三头伸肘 |
-| `assisted-dip` | 器械辅助双杠臂屈伸 |
-| `back-extension` | 45°罗马椅背伸展 |
-| `standing-cable-chest-fly` | 站姿绳索夹胸 |
-| `low-to-high-cable-fly` | 低位绳索上斜夹胸 |
-| `single-arm-cable-row` | 站姿单臂绳索划船 |
-| `kneeling-single-arm-lat-pulldown` | 跪姿单臂绳索下拉 |
-| `cable-lateral-raise` | 绳索侧平举 |
-| `cable-reverse-fly` | 绳索反向飞鸟 |
-| `cable-biceps-curl` | 绳索二头弯举 |
-| `overhead-cable-triceps-extension` | 绳索过顶臂屈伸 |
-| `standing-cable-chest-press` | 站姿绳索推胸 |
-| `cable-pull-through` | 绳索胯下拉 |
-| `pallof-press` | Pallof 抗旋转推 |
-| `cable-woodchop` | 绳索高位伐木 |
-| `incline-push-up` | 上斜俯卧撑 |
-| `knee-push-up` | 跪姿俯卧撑 |
-| `pike-push-up` | 折刀俯卧撑 |
-| `inverted-row` | 反向划船 |
-| `bodyweight-squat` | 徒手深蹲 |
-| `bird-dog` | 鸟狗式 |
-| `donkey-kick` | 跪姿屈膝后抬腿 |
-| `forearm-plank` | 前臂平板支撑 |
-| `hollow-body-hold` | 船式空心支撑 |
-| `dead-bug` | 死虫式 |
-
-</details>
-
-## 许可
-
-[PolyForm Noncommercial 1.0.0](LICENSE) 允许的非商业使用免费，超出其允许用途的商业使用须取得[书面许可](COMMERCIAL-LICENSE.md)。
-请保留来源和 [NOTICE](NOTICE)，具体以[完整条款](LICENSE)为准。
+图稿用于动作可视化。使用时请参阅[许可协议](LICENSE)、[署名声明](NOTICE)与[商业授权说明](COMMERCIAL-LICENSE.md)。

@@ -25,6 +25,7 @@ export function bendJoint(start: Vec3, end: Vec3, first: number, second: number,
   return add(add(start, mul(direction, along)), mul(bend, height));
 }
 
+export type HandWrap = {center:Vec3;axis:Vec3;outward:Vec3;curl:number;lift?:number;floorCenter?:Vec3;handle?:readonly Vec3[];radii?:readonly number[];radius:number};
 export type JointName = "head" | "neck" | "leftShoulder" | "rightShoulder" | "leftElbow" | "rightElbow" | "leftWrist" | "rightWrist" | "leftHip" | "rightHip" | "leftKnee" | "rightKnee" | "leftAnkle" | "rightAnkle" | "leftToe" | "rightToe";
 export interface StudyPose {
   joints: Record<JointName, Vec3>;
@@ -34,34 +35,47 @@ export interface StudyPose {
   torsoCurve?: { pelvisUp: Vec3; flexion: number; lateral?: number; twist?: number };
   /** New grounded studies keep sampled surface envelopes free of spline overshoot. */
   exactSurfaceContours?: true;
+  /** Ground only the selected shoe hulls without changing head, palms or garments. */
+  exactFeetContours?: true;
+  /** Independent skull side axis for an explicitly authored head turn. */
+  headSide?: Vec3;
   /** Shaft contacts; optional palmNormal points out of the palmar surface, not toward the wrist. */
   handholds?: Partial<Record<"left" | "right", { center: Vec3; axis: Vec3; grip?: "pronated" | "neutral"; palmNormal?: Vec3; thumb?: Vec3 }>>;
+  /** Continuous hand closure around a finite handle. A supported palm can
+   * approach the wrap from a separate planted orientation. */
+  wraps?: Partial<Record<"left"|"right",HandWrap>>;
+  /** A plate-edge pinch: fingers and thumb oppose across the finite plate. */
+  pinches?: Partial<Record<"left" | "right", { edge: Vec3; normal: Vec3; down: Vec3; halfThickness: number }>>;
   /** Palm volume center; forward points toward fingertips, normal away from support. */
   handContacts?: Partial<Record<"left" | "right", { center: Vec3; forward: Vec3; normal: Vec3 }>>;
-  /** Opt-in readable surface detail for newly reviewed, foreshortened arm poses. */
+  /** Opt-in readable surface detail for foreshortened arm poses. */
   anatomy?: { surfaceArms?: boolean };
-  /** Refine local body/equipment overlap without changing accepted illustrations. */
+  /** Refine local body/equipment overlap without changing other illustrations. */
   occlusion?: "surface";
   /** Resolve local head/pad and supported foot/box overlaps. */
   supportOcclusion?: boolean;
-  /** Opt-in contact repairs for reviewed overlaps, without changing other art. */
+  /** Opt-in contact repairs for overlaps, without changing other art. */
   localOcclusion?: { handheld?: boolean; elbows?: boolean; shoulders?: boolean; shoulderInk?: boolean; chestBar?: boolean; hips?: boolean; rollers?: boolean };
   /** Surface-attached detail for revised shoes, with true local depth. */
   surfaceFeet?: true;
   /** Dashed annotations show the travel of a moving load, separate from apparatus. */
   motionGuides?: readonly { id: string; from: Vec3; to: Vec3 }[];
   dumbbells?: readonly { id: string; center: Vec3; axis: Vec3; halfLength: number; plateRadius: number }[];
+  /** Spherical exercise equipment with material seam rotation. */
+  balls?: readonly { id: string; center: Vec3; radius: number; rotation?: number }[];
+  /** Rigid spherical bell and open handle; up points from the ball to its grip. */
+  kettlebells?: readonly { id: string; center: Vec3; axis: Vec3; up: Vec3; radius: number; handleHalfWidth: number; handleRise: number; handleRadius: number; legDepth?: true; splitHandle?: true }[];
   /** Sparse apparatus geometry; rods/cables split in depth by the renderer. */
   apparatus?: {
-    rods?: readonly { id: string; a: Vec3; b: Vec3; radius?: number }[];
+    rods?: readonly { id: string; a: Vec3; b: Vec3; radius?: number; palmOcclusion?:true }[];
     cables?: readonly { id: string; a: Vec3; b: Vec3 }[];
     /** Center is the top-surface center. Axis runs along the pad; width is world X. */
-    pads?: readonly { id: string; center: Vec3; axis: Vec3; across?: Vec3; normal?: Vec3; length: number; width: number; thickness: number; headSupport?: boolean; armSupport?: boolean; backdrop?: boolean }[];
+    pads?: readonly { id: string; center: Vec3; axis: Vec3; across?: Vec3; normal?: Vec3; length: number; width: number; thickness: number; headSupport?: boolean; armSupport?: boolean; handSupport?: boolean; backdrop?: boolean }[];
     /** Cylindrical machine pads and pivots; center lies on the cylinder axis. */
     rollers?: readonly { id: string; center: Vec3; axis: Vec3; length: number; radius: number }[];
   };
   bar?: { center: Vec3; halfLength: number; plateRadius: number; support: "hands" | "upper-back"; kind?: "barbell" | "pull-up-bar"; grip?: "pronated" | "supinated"; frontRack?: number; depthPolicy?: "physical" };
-  landmine?: { pivot: Vec3; tip: Vec3; plateRadius: number; hand: "left" | "right" };
+  landmine?: { pivot: Vec3; tip: Vec3; plateRadius: number; hand: "left" | "right"; orthogonalFrame?: true };
   /** Fixed apparatus, with center at the middle of its bottom face. */
   boxes?: readonly { id: string; center: Vec3; width: number; depth: number; height: number }[];
   /** Optional bar contact separate from the wrist joint, e.g. a front-rack hand. */

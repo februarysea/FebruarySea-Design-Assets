@@ -1,8 +1,13 @@
 import { add, BODY, cross, mul, v } from "./rig.js";
 import { cycle, SIDES, stages, study, X, Y, Z } from "./expansion-common.js";
 import { grip, pad, rod } from "./machine-common.js";
-import { floorBody, foot, forefootFrame, legTo, supportHand } from "./bodyweight-common.js";
+import { floorBody, foot, forefootFrame, legTo, plankPose, supportHand } from "./bodyweight-common.js";
 import { kneePushUpHeight } from "./floor-contact.js";
+
+export const pushUpStudy = study("push-up", "Push-up", "俯卧撑", "双掌与前掌固定，肩、髋和腿保持整体关系，胸部下降后推回", phase => {
+  const pose = plankPose(.604 - .394 * cycle(phase));
+  pose.localOcclusion = { hips: true }; return pose;
+}, stages("高位支撑", "整体下降", "胸部接近地面"), 3500);
 
 export const inclinePushUpStudy = study("incline-push-up", "Incline Push-up", "上斜俯卧撑", "双掌撑在固定高台，前掌着地，身体整体向台沿下降后推起", phase => {
   const a = cycle(phase), frame = forefootFrame(), angle = Math.asin((1.239 - .349 * a - frame.height) / 1.358), up = v(0, Math.sin(angle), Math.cos(angle));
@@ -52,4 +57,4 @@ export const invertedRowStudy = study("inverted-row", "Inverted Row", "反向划
   pose.camera = { yaw: 65, pitch: 17, viewBox: "-10 140 390 210" }; return pose;
 }, stages("伸臂悬垂", "保持直线拉起", "胸部靠近低杆"), 3700);
 
-export const upperBodyweightStudies = [inclinePushUpStudy, kneePushUpStudy, pikePushUpStudy, invertedRowStudy] as const;
+export const upperBodyweightStudies = [pushUpStudy, inclinePushUpStudy, kneePushUpStudy, pikePushUpStudy, invertedRowStudy] as const;
