@@ -1,72 +1,64 @@
-import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { join, resolve, sep } from 'node:path';
+import assert from 'node:assert/strict';
 
-const root = new URL('../', import.meta.url);
-const output = new URL('.site/', root);
-// Only this generated directory is cleared. Sources and local review exports stay intact.
+const root = fileURLToPath(new URL('../', import.meta.url));
+const output = join(root, '.site');
+const engine = 'modules/workout-motion/';
+const read = name => readFile(join(root, name), 'utf8');
+const json = async name => JSON.parse(await read(name));
+async function publish(name, destination = name) {
+  const target = resolve(output, destination);
+  assert(target.startsWith(output + sep), 'Invalid public path ' + destination);
+  await cp(join(root, name), target, { recursive: true, force: false, errorOnExist: true });
+}
+
+// Only stage named public files. Old renders in local output folders must not ship.
 await rm(output, { recursive: true, force: true });
-await mkdir(output, { recursive: true });
-for (const entry of await readdir(new URL('site/', root))) {
-  await cp(new URL(`site/${entry}`, root), new URL(entry, output), { recursive: true });
+await mkdir(output);
+for (const file of [
+  'index.html', 'favicon.svg', 'gallery/style.css', 'library.mjs',
+  'examples/demo.html', 'examples/framework.svg', 'examples/objects.svg', 'examples/jump.svg',
+  'assets/index.json', 'sprites/index.json', 'motions/catalog.json', 'site/SOURCES.md',
+  'LICENSE', 'NOTICE', 'COMMERCIAL-LICENSE.md', 'licenses/LICENSE', 'licenses/NOTICE',
+  'licenses/COMMERCIAL-LICENSE.md', 'licenses/februarysea-site.txt', 'licenses/lucide.txt'
+]) await publish(file);
+await publish('gallery/web.js', 'gallery/library.js');
+const catalog = await json('assets/index.json');
+const sprites = await json('sprites/index.json');
+const paths = catalog.flatMap(item =>
+  [item.file, ...Object.values(item.styles), item.schematic, item.originalPng].filter(Boolean));
+for (const {file} of [...sprites.sheets, ...sprites.tiles]) paths.push('sprites/' + file);
+assert.equal(paths.length, new Set(paths).size, 'Duplicate asset output path');
+for (let i = 0; i < paths.length; i += 32) {
+  await Promise.all(paths.slice(i, i + 32).map(name => publish(name)));
 }
-for (const name of ['dist', 'assets', 'LICENSE', 'NOTICE', 'COMMERCIAL-LICENSE.md']) {
-  await cp(new URL(name, root), new URL(name, output), { recursive: true });
-}
-await writeFile(new URL('.nojekyll', output), '');
-const catalog = JSON.parse(await readFile(new URL('assets/manifest.json', root), 'utf8'));
-// The source templates remain readable; generated copy follows the public catalog.
-for (const name of ['index.html', 'i18n.js']) {
-  const path = new URL(name, output);
-  const text = await readFile(path, 'utf8');
-  await writeFile(path, text.replaceAll('__MOTION_COUNT__', String(catalog.length)));
-}
-const escape = (value) => value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const license = await readFile(new URL('LICENSE', root), 'utf8');
-const notice = await readFile(new URL('NOTICE', root), 'utf8');
-await writeFile(new URL('license.html', output), `<!doctype html>
-<html lang="en" data-theme="dark">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="theme-color" content="#111111">
-    <meta name="description" content="Usage, attribution and commercial permission for workout-motion under PolyForm Noncommercial 1.0.0.">
-    <title>License · workout-motion</title>
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./style.css">
-    <script type="module" src="./license.js"></script>
-  </head>
-  <body class="license-page">
-    <header class="license-toolbar" aria-label="Page controls" data-i18n-label="toolbar">
-      <a id="back-link" href="./index.html?lang=en" data-i18n="back">← Back to the collection</a>
-      <div>
-        <button id="language-toggle" type="button" lang="zh-CN" aria-label="Switch to Chinese">中文</button>
-        <button id="theme-toggle" type="button" aria-pressed="true" aria-label="Switch to light theme">☀ Light</button>
-      </div>
-    </header>
-    <main class="license-document" id="license-document">
-      <header>
-        <p>WORKOUT—MOTION / POLYFORM NONCOMMERCIAL 1.0.0</p>
-        <h1 data-i18n="heading">Usage &amp; licensing</h1>
-        <p data-i18n="summary">Free for noncommercial use. Commercial use requires written permission.</p>
-        <p data-i18n="conditions">Keep attribution and license notices. Full terms govern.</p>
-        <nav aria-label="License resources" data-i18n-label="resources">
-          <a href="https://github.com/februarysea/FebruarySea-Design-Assets/issues/new?template=commercial-license.yml" target="_blank" rel="noopener noreferrer" data-i18n="request">Request commercial permission ↗</a>
-        </nav>
-      </header>
-      <details id="license-terms">
-        <summary data-i18n="termsHeading">Full terms</summary>
-        <p><a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener noreferrer" data-i18n="canonical">Original license ↗</a></p>
-        <pre id="license-standard" lang="en" tabindex="0" aria-label="PolyForm Noncommercial 1.0.0 in original English" data-i18n-label="termsLabel">${escape(license)}</pre>
-      </details>
-      <details id="project-notices">
-        <summary data-i18n="noticeHeading">Notices</summary>
-        <pre id="license-notice" lang="en" tabindex="0" aria-label="Project notice in original English" data-i18n-label="noticeLabel">${escape(notice)}</pre>
-      </details>
-    </main>
-  </body>
-</html>`);
-console.log(`Static site: ${fileURLToPath(output)}`);
-console.log('Preview with pnpm dev: http://127.0.0.1:4325/.site/index.html');
+
+// Keep the old ESM, manifest and still URLs usable alongside the new gallery.
+await publish(engine + 'dist', 'dist');
+await publish(engine + 'assets/manifest.json', 'assets/manifest.json');
+const motions = await json(engine + 'assets/manifest.json');
+assert.deepEqual(new Set(motions.map(m => m.id)), new Set(catalog.filter(a => a.kind === '动作').map(a => a.id)));
+for (const {still} of motions) await publish(engine + 'assets/' + still, 'assets/' + still);
+const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+await writeFile(join(output, 'license.html'), `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>使用许可 · FebruarySea Design Assets</title><link rel="stylesheet" href="gallery/style.css">
+<style>body{max-width:860px}pre{font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}h2{margin-top:32px}main{margin:36px 0}</style></head>
+<body><header><strong>FebruarySea Design Assets</strong><a href="index.html">返回素材库</a></header>
+<main><h1>使用许可</h1>
+<p>本库原创素材及 workout-motion 沿用 PolyForm Noncommercial 1.0.0。请保留适用的许可与来源声明。</p>
+<p><a href="licenses/februarysea-site.txt">个人网站素材许可</a>　<a href="licenses/lucide.txt">Lucide 图标许可</a>　<a href="https://github.com/februarysea/FebruarySea-Design-Assets/blob/main/COMMERCIAL-LICENSE.md">商业授权说明 ↗</a></p>
+<h2 id="project-notices">来源声明</h2><pre id="license-notice" lang="en">${escape(await read('NOTICE'))}</pre>
+<h2 id="standard-terms">PolyForm Noncommercial 1.0.0</h2><pre id="license-standard" lang="en">${escape(await read('LICENSE'))}</pre>
+</main></body></html>`);
+await writeFile(join(output, '.nojekyll'), '');
+const run = script => execFileSync('python3', [script], { cwd: root, stdio: 'inherit' });
+run('tools/pack_expansion.py');
+const name = 'exports/FebruarySea-' + catalog.filter(a => a.expanded).length + '.zip';
+assert((await read('index.html')).includes(name), 'Update the expansion download link');
+await publish(name);
+run('tools/pack_gallery.py');
+console.log('Published', catalog.length, 'assets,', motions.length, 'motion IDs and', paths.length, 'graphic files to .site');

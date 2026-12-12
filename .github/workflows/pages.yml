@@ -1,4 +1,4 @@
-name: Publish motion gallery
+name: Publish FebruarySea Design Assets
 
 on:
   push:
@@ -17,6 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 10.28.2
@@ -27,6 +30,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm build
+      - run: pnpm test
       - run: node scripts/build-site.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

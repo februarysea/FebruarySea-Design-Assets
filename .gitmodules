@@ -1,0 +1,4 @@
+[submodule "modules/workout-motion"]
+	path = modules/workout-motion
+	url = https://github.com/februarysea/FebruarySea-Design-Assets.git
+	branch = workout-motion

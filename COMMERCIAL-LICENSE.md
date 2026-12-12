@@ -1,6 +1,6 @@
 # 使用与商业授权
 
-workout-motion 当前不设收费套餐。项目原创代码、动作定义、生成 SVG、人物概念图和文档采用
+FebruarySea Design Assets（含 workout-motion）当前不设收费套餐。项目原创代码、动作定义、生成 SVG、人物概念图和文档采用
 [PolyForm Noncommercial 1.0.0](LICENSE)，标准英文条款保持原文；本页仅为说明，以 LICENSE 为准。
 
 - **非商业使用免费**：在许可允许的用途内，可使用、修改和分发，保留许可与 [NOTICE](NOTICE) 中的 Required Notice。
@@ -9,7 +9,7 @@ workout-motion 当前不设收费套餐。项目原创代码、动作定义、�
 - **公开源码不等于无限制商用**：本项目是源码可见项目，不宣称符合 OSI 开源定义。
 
 商业授权请通过 [GitHub 授权申请](https://github.com/februarysea/FebruarySea-Design-Assets/issues/new?template=commercial-license.yml)
-联系 februarysea，说明使用场景、交付方式、涉及动作与预计范围。公开 issue 中请勿填写合同、密钥或其他保密材料。
+联系 februarysea，说明使用场景、交付方式、涉及素材与预计范围。公开 issue 中请勿填写合同、密钥或其他保密材料。
 提交申请本身不构成授权，也不代表存在固定价格。
 
 本次许可不撤销此前对单独分发的早期版本已经授予的其他许可。

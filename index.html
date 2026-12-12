@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FebruarySea Design Assets · 设计资产</title>
+<meta name="description" content="FebruarySea 的个人设计资产库。浏览人物、动作、科研图解和游戏素材，切换画风，导出 SVG、PNG 或精灵图。">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="gallery/style.css">
+<script defer src="gallery/library.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" width="35" height="35" aria-hidden="true"><path fill="var(--accent)" d="M1 32 10 4h25l-2.3 7.2H16.1l-1.3 4.1h13.1l-2.3 7.1H12.5L9.4 32Z"/><path fill="currentColor" d="M16 32l2.1-6.5H30L27.9 32Z"/></svg>FebruarySea</div>
+  <div class="controls">
+    <label class="search"><span data-icon="Search"></span><input type="search" id="query" placeholder="搜索名称、器材或动作编号" autocomplete="off" aria-label="搜索名称、器材或动作编号"><kbd>/</kbd></label>
+    <div class="swatches" aria-label="配色" role="group" id="swatches"></div>
+  </div>
+</header>
+<main>
+  <div class="titleRow"><h1 id="heading">设计资产</h1><span id="total" aria-live="polite"></span><div class="selectors"><a id="researchLink" hidden href="examples/framework.svg">框架图示例 ↗</a><a class="demo-link" href="examples/demo.html">组合绘图 ↗</a><div id="filters" hidden>
+    <select id="category" aria-label="动作分类"><option value="">全部动作</option></select>
+    <select id="status" aria-label="审阅状态"><option value="">全部状态</option><option value="confirmed">已确认</option><option value="revised">修订待复核</option><option value="pending">待审阅</option></select>
+  </div><label class="look">画风 <select id="look" aria-label="全库画风"><option value="source">原稿</option></select></label></div></div>
+  <nav id="tabs" aria-label="素材类别"></nav>
+  <section id="grid" aria-label="素材预览"></section>
+  <div id="pages"></div>
+</main>
+<footer>
+  <span><a href="exports/FebruarySea-Design-Assets.zip" download>下载完整离线库</a>　<a href="exports/FebruarySea-244.zip" download>下载扩充包</a>　<a href="assets/index.json">文件索引</a></span>
+  <span><a href="https://github.com/februarysea/FebruarySea-Design-Assets">GitHub ↗</a>　<a href="https://github.com/februarysea/FebruarySea-Design-Assets/tree/workout-motion">workout-motion ↗</a>　<a href="https://github.com/februarysea/FebruarySea-Design-Assets/blob/main/site/SOURCES.md">素材来源</a>　<a href="license.html">使用许可</a></span>
+</footer>
+<dialog id="detail" aria-labelledby="title">
+  <button id="close" class="icon" aria-label="关闭" data-icon="X"></button>
+  <div class="detail-grid">
+    <div class="art"><div id="preview"></div>
+      <div id="timeline"><button id="play" class="icon" aria-label="播放"></button><input id="phase" type="range" min="0" max="1" step="0.000001" aria-label="动作进度"><output id="percent" for="phase"></output></div>
+    </div>
+    <div class="spec">
+      <div id="type"></div><h2 id="title"></h2><div id="english"></div>
+      <p id="desc"></p><div id="frames"></div>
+      <a id="originalPng" hidden download><span>下载网站原图 PNG <small>· 1254 × 1254</small></span><span data-icon="Download"></span></a>
+      <div id="looks" role="group" aria-label="对照画风"></div>
+      <div id="options">
+        <label id="styleRow">当前画风<select id="style"><option value="source">原稿</option></select></label>
+        <label>导出边长<select id="size"><option>256</option><option>512</option><option selected>1024</option><option>2048</option></select></label>
+        <label>背景<select id="bg"><option value="">透明</option><option value="paper">带底色</option></select></label>
+      </div>
+      <div id="exports"><button id="svg"><span data-icon="Download"></span>SVG</button><button id="png"><span data-icon="Download"></span>PNG</button></div>
+      <button id="sprite">导出 16 帧精灵图</button>
+      <div id="note"></div>
+    </div>
+  </div>
+</dialog>
+<noscript>请启用 JavaScript，或直接打开 assets 文件夹中的 SVG。</noscript>
+</body>
+</html>

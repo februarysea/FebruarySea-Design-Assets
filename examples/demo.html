@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>组合绘图 · FebruarySea</title>
+  <link rel="stylesheet" href="../gallery/style.css">
+  <style>
+    body{max-width:1370px}
+    header a{font-size:14px}
+    main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(340px,1fr);gap:34px;align-items:center;margin:52px 0 32px}
+    #drawing{aspect-ratio:16/9;background:white;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+    #drawing svg{width:100%;height:auto;display:block}
+    #drawing .pixel{image-rendering:pixelated}
+    h1{font-size:25px;margin-bottom:24px}
+    label{display:grid;align-items:center;grid-template-columns:70px 1fr;gap:6px;margin:13px 0}
+    select{padding:8px}input{width:100%;accent-color:var(--accent)}
+    label:has(output){grid-template-columns:70px 1fr 66px}
+    output{font:14px Menlo,monospace;text-align:right}
+    #save{background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:7px;margin-top:11px;width:100%}
+    #save:hover{opacity:.9}
+    pre{overflow:auto;border:1px solid var(--rule);border-radius:8px;background:var(--tint);padding:19px 24px;font:14px/1.85 Menlo,monospace;user-select:all}
+    @media(max-width:850px){main{grid-template-columns:1fr;margin:24px 0;gap:18px}h1{font-size:22px;margin-bottom:14px}pre{font-size:12px;padding:14px}}
+  </style>
+</head>
+<body>
+<header><div class="brand">FebruarySea</div><a href="../index.html">返回素材库</a></header>
+<main>
+  <div id="drawing" aria-label="动作与柱体组合预览"></div>
+  <section>
+    <h1>组合绘图</h1>
+    <label>动作<select id="action"><option value="box-jump">#20　双脚跳箱</option><option value="lateral-box-jump">#22　侧向跳箱</option><option value="step-up">#51　上台阶</option></select></label>
+    <label>画风<select id="mode"><option value="line">黑白线稿</option><option selected value="flat">扁平彩色</option><option value="silhouette">纯色剪影</option><option value="pixel">像素</option><option value="blueprint">工程蓝图</option><option value="nighttide">夜潮 Nighttide</option></select></label>
+    <label>进度<input type="range" id="pos" min="0" max="1000" value="225"><output id="progress" for="pos"></output></label>
+    <label>柱高<input type="range" id="bar" min="90" max="230" value="120"><output id="height" for="bar"></output></label>
+    <button id="save">保存 SVG</button>
+  </section>
+</main>
+<pre id="code"></pre>
+<script src="../gallery/library.js"></script>
+<script>
+const {scene,human,platform,arrow,pixelScene,rasterize}=FebruarySea;
+const get=id=>document.getElementById(id);
+let ticket=0,source;
+async function render(){
+ const token=++ticket;
+ const action=get('action').value,style=get('mode').value,phase=+get('pos').value/1000,height=+get('bar').value;
+ const pixel=style==='pixel',base=pixel?'flat':style;
+ get('progress').textContent=+(phase*100).toFixed(1)+'%';
+ get('height').textContent=height+' px';
+ get('save').disabled=true;
+ const art=scene({style:base}).add(human({action,phase}),platform({type:'bar-chart',height}),arrow({type:'trajectory'}));
+ const svg=pixel?await pixelScene(art,rasterize):art.toSVG();
+ if(token!==ticket)return;
+ source=svg;
+ document.documentElement.dataset.look=style;
+ document.querySelector('header a').href='../index.html'+(style==='nighttide'?'#nighttide':'');
+ get('drawing').innerHTML=svg;
+ get('code').textContent=`import { scene, human, platform, arrow${pixel?', pixelScene':''} } from './library.mjs';
+${pixel?"import { rasterize } from './tools/variants.mjs';":""}
+const art = scene({ style: '${base}' });
+art.add(
+  human({ action: '${action}', phase: ${phase} }),
+  platform({ type: 'bar-chart', height: ${height} }),
+  arrow({ type: 'trajectory' })
+);
+const svg = ${pixel?'await pixelScene(art, rasterize)':'art.toSVG()'};`;
+ get('save').disabled=false;
+}
+get('save').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml;charset=utf-8'}));
+ const a=document.createElement('a');a.download=get('action').value+'-'+get('mode').value+'.svg';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
+};
+for(const id of ['mode','pos','bar','action'])get(id).oninput=render;
+function openExample(){
+ get('mode').value=['#nighttide','#website'].includes(location.hash)?'nighttide':'flat';
+ render();
+}
+window.addEventListener('hashchange',openExample);
+openExample();
+</script>
+</body>
+</html>
